@@ -4,6 +4,14 @@
 
 Sentinel AV is engineered for transparency, minimal memory overhead, and inspectable security. Developed with AI-assisted workflows under human supervision (**itsvrtx**) and licensed under the **MIT License**, it pairs a streaming Rust scanning and quarantine core with a lean native-webview desktop interface—without adware, subscriptions, or telemetry upsells.
 
+<<<<<<< HEAD
+=======
+<p align="center">
+<img src="screenshots/image.png" alt="Sentinel AV Threat Scanner" width="820" />
+<br />
+<sub><b>Threat Scanner</b> — Live YARA-X folder scanning with real-time file progress</sub>
+</p>
+>>>>>>> 9be386e (Polishing UI; updating logo; overall improvement using unslop skill)
 
 
 ## Why Rust + Tauri 2 + YARA-X
@@ -18,15 +26,57 @@ Sentinel AV is engineered for transparency, minimal memory overhead, and inspect
 
 * **Lean desktop footprint:** Instead of bundling a full Chromium runtime like Electron, Tauri 2 renders the interface using the operating system's native webview (**WebView2** on Windows).
 
+<<<<<<< HEAD
 * **Zero framework bloat:** The frontend lives in a single-file vanilla HTML/CSS/JS interface (`apps/desktop-ui/src/index.html`), keeping startup fast and memory usage minimal.
+=======
+<p align="center">
+<img src="screenshots/image-1.png" alt="Sentinel AV Low RAM Usage" width="720" />
+<br />
+<sub><b>Low Memory Footprint</b> — Minimal RAM consumption during operation</sub>
+</p>
+>>>>>>> 9be386e (Polishing UI; updating logo; overall improvement using unslop skill)
 
 ### Why YARA-X (`yara-x`)
 
+<<<<<<< HEAD
 * **Pure-Rust pattern matching:** Integrates `yara-x` directly in-process to compile and evaluate `.yar` rules for trojans, droppers, RATs, webshells, ransomware indicators, and infostealers without C FFI overhead.
+=======
+<table>
+<tr>
+<td align="center" width="50%">
+<img src="screenshots/image-2.png" alt="Quarantine Vault" width="100%" />
+<br />
+<sub><b>Quarantine Vault</b> — User-approved Restore & Delete</sub>
+</td>
+<td align="center" width="50%">
+<img src="screenshots/Screenshot%20(1).png" alt="Windows Toast Notification" width="100%" />
+<br />
+<sub><b>Windows Notification</b> — Instant scan & threat alerts</sub>
+</td>
+</tr>
+</table>
+>>>>>>> 9be386e (Polishing UI; updating logo; overall improvement using unslop skill)
 
 ### Why Choose Sentinel AV
 
+<<<<<<< HEAD
 * **Free and transparent:** Open-source codebase with no adware, paid tiers, or hidden telemetry upsells.
+=======
+<table>
+<tr>
+<td align="center" width="50%">
+<img src="screenshots/image-4.png" alt="Process Monitor & Task Inspector" width="100%" />
+<br />
+<sub><b>Process Monitor</b> — Sortable CPU/RAM & Task Inspector</sub>
+</td>
+<td align="center" width="50%">
+<img src="screenshots/image-3.png" alt="Sentinel AV Light Mode" width="100%" />
+<br />
+<sub><b>Light Mode</b> — Clean, accessible theme toggle</sub>
+</td>
+</tr>
+</table>
+>>>>>>> 9be386e (Polishing UI; updating logo; overall improvement using unslop skill)
 
 * **Low-memory streaming design:** Bounded chunked I/O and fast-skip caches prevent memory spikes on large files or repeated scans.
 
@@ -180,6 +230,22 @@ cargo test --workspace
 cargo tauri build
 ```
 
+<<<<<<< HEAD
+=======
+---
+
+## AI-Assisted Engineering Disclosure
+
+This entire project was built **under human supervision** to explore the depth and limits of modern AI-assisted software engineering—from zero prior systems/antivirus knowledge to a multi-crate Rust desktop application.
+
+- **AI Models Used:** Claude, Gemini Hydrogen, DeepSeek v4.1, and Nemotron 3 Ultra
+- **Applications Used:** Claude, Antigravity, VS Code
+- **Workflow & Token Optimization:** Built using structured task specifications and **ponytail** skills to keep context focused and save tokens across iterations.
+- **Human Role:** Architecture direction, UI/UX design decisions, manual testing, security review, and GitHub release management by [**itsvrtx**](https://github.com/itsvrtx).
+
+---
+
+>>>>>>> 9be386e (Polishing UI; updating logo; overall improvement using unslop skill)
 ## License
 
 Sentinel AV is released under the **[MIT License](https://github.com/itsvrtx/sentinel-av/blob/main/LICENSE.md)**.
