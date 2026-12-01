@@ -1796,6 +1796,148 @@
       .watermark-footer { padding: 12px 16px; font-size: 10px; }
     }
 
+    /* EDR Telemetry & Policy Strip */
+    .edr-telemetry-strip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .edr-telemetry-metrics {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+
+    .edr-metric-item strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .edr-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .edr-toggle-btn[aria-pressed="true"] {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--border-accent);
+    }
+
+    .edr-policy-drawer {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .edr-policy-drawer.is-open {
+      display: flex;
+    }
+
+    .edr-policy-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .edr-allowlist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .badge-suspicious {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: var(--radius-xs);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      background: var(--surface-3);
+      border: 1px solid var(--border-accent);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .edr-signals-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .edr-signal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .edr-memory-audit-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: var(--radius-xs);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .log-findings-list {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-finding-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
     @media (max-width: 480px) {
       header, nav, main { padding-left: 12px; padding-right: 12px; }
       .panel { padding: 16px; }
@@ -2177,12 +2319,47 @@
                 <span class="live-dot"></span> [1.2s AUTO-REFRESH]
               </span>
             </h2>
-            <p class="panel-subtitle">Continuous inspection of active system tasks, CPU/memory telemetry, and trojan patterns</p>
+            <p class="panel-subtitle">Continuous behavioral inspection, ETW telemetry, memory sweeps, and weighted confidence scoring</p>
           </div>
           <button class="btn btn-secondary btn-sm" id="refreshProcessesBtn" onclick="loadProcesses()">
             <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-1.19"/></svg>
             Refresh now
           </button>
+        </div>
+
+        <div class="edr-telemetry-strip" id="edrTelemetryStrip">
+          <div class="edr-telemetry-metrics">
+            <span class="edr-metric-item">Sensor: <strong id="edrEtwMode">Initializing</strong></span>
+            <span class="edr-metric-item">ETW Ring: <strong id="edrEtwBuffered">0</strong> events</span>
+            <span class="edr-metric-item">Syscall Alerts: <strong id="edrSyscallAnomalies">0</strong></span>
+            <span class="edr-metric-item">Tracked PIDs: <strong id="edrTrackedPids">0</strong></span>
+          </div>
+          <div class="edr-controls-row">
+            <button type="button" class="btn btn-secondary btn-sm edr-toggle-btn" id="strictModeToggleBtn" aria-pressed="false" onclick="toggleEdrStrictMode()">
+              Strict Mode: OFF
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm edr-toggle-btn" id="allowlistDrawerBtn" aria-pressed="false" onclick="toggleAllowlistDrawer()">
+              Allowlist Policy (<span id="edrAllowlistCount">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div class="edr-policy-drawer" id="edrPolicyDrawer">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <span style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text);">False-Positive Suppression &amp; Allowlist Policy</span>
+            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">Hard exploit detections override allowlist entries</span>
+          </div>
+          <div class="edr-policy-form">
+            <select id="allowlistKindSelect" class="search-input" style="padding: 6px 10px; font-size: 11px; width: auto;">
+              <option value="directory">Directory prefix</option>
+              <option value="publisher">Signed publisher</option>
+              <option value="sha256">SHA-256 digest</option>
+            </select>
+            <input type="text" id="allowlistValueInput" class="search-input" style="flex: 2; min-width: 200px; font-size: 11px;" placeholder="e.g. C:\Dev\TrustedBuilds or Microsoft Corporation" />
+            <input type="text" id="allowlistNoteInput" class="search-input" style="flex: 1; min-width: 140px; font-size: 11px;" placeholder="Note (optional)" />
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addAllowlistPolicyEntry()">Add exclusion</button>
+          </div>
+          <div id="edrAllowlistContainer" style="display: flex; flex-direction: column; gap: 6px;"></div>
         </div>
 
         <div class="vault-toolbar">
@@ -2208,7 +2385,8 @@
           <div style="display: flex; align-items: center; gap: 8px;">
             <label for="processSortSelect" style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); white-space: nowrap;">Sort:</label>
             <select id="processSortSelect" class="search-input" style="padding: 6px 10px; font-size: 11px; width: auto; cursor: pointer;" onchange="onProcessSortSelectChange(this.value)">
-              <option value="cpu-desc">CPU: High → Low</option>
+              <option value="risk-desc">Risk Score: High → Low</option>
+              <option value="cpu-desc" selected>CPU: High → Low</option>
               <option value="cpu-asc">CPU: Low → High</option>
               <option value="ram-desc">Memory: High → Low</option>
               <option value="ram-asc">Memory: Low → High</option>
@@ -2227,7 +2405,7 @@
                 <th class="col-name">Process name</th>
                 <th class="col-cpu sortable" data-sort="cpu" onclick="sortProcesses('cpu')">CPU %</th>
                 <th class="col-mem sortable" data-sort="memory" onclick="sortProcesses('memory')">Memory</th>
-                <th class="col-status">Status</th>
+                <th class="col-status">Risk / Status</th>
                 <th class="col-action">Action</th>
               </tr>
             </thead>
@@ -4548,6 +4726,28 @@
             ? `<span style="display:inline-block; padding: 2px 6px; border-radius: var(--radius-xs); font-size: 11px; font-family: var(--font-mono); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); font-weight: 500;">[CLEAN]</span>`
             : `<span style="display:inline-block; padding: 2px 6px; border-radius: var(--radius-xs); font-size: 11px; font-family: var(--font-mono); background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-weight: 600;">[${entry.threats_found} THREATS]</span>`;
 
+          const findings = Array.isArray(entry.findings) ? entry.findings : [];
+          const findingsHtml = findings.length > 0 ? `
+            <div class="log-findings-list">
+              ${findings.slice(0, 6).map(f => {
+                const score = typeof f.confidence_score === "number" ? f.confidence_score : 75;
+                const level = f.risk_level || "Malicious";
+                const sigs = Array.isArray(f.signals) ? f.signals.slice(0, 3) : [];
+                return `
+                  <div class="log-finding-row">
+                    <span class="truncate-path" title="${escapeHtml(f.path || '')}" style="flex: 1; color: var(--text);">${escapeHtml(f.path || f.matched_rule || 'Unknown artifact')}</span>
+                    <span style="white-space: nowrap; color: var(--danger);">[${escapeHtml(level.toUpperCase())} ${score}/100 · ${escapeHtml(f.matched_rule || 'Heuristic')}]</span>
+                  </div>
+                  ${sigs.length > 0 ? `
+                    <div class="edr-signals-list">
+                      ${sigs.map(s => `<span class="edr-signal-chip">${escapeHtml(s)}</span>`).join("")}
+                    </div>
+                  ` : ""}
+                `;
+              }).join("")}
+            </div>
+          ` : "";
+
           return `
             <div class="vault-item" style="margin-bottom: 8px;">
               <div class="vault-item-header">
@@ -4563,6 +4763,7 @@
                 <span><strong>Scanned:</strong> ${entry.files_scanned} files</span>
                 <span><strong>Duration:</strong> ${entry.duration_ms} ms</span>
               </div>
+              ${findingsHtml}
             </div>
           `;
         }).join("");
@@ -4647,8 +4848,9 @@
 
       try {
         const processes = await invoke("get_system_processes");
-        allProcesses = processes.sort((a, b) => b.cpu_usage - a.cpu_usage);
+        allProcesses = processes;
         filterProcesses();
+        refreshEdrTelemetryStatus();
       } catch (e) {
         console.error("Failed to load processes:", e);
         if (!isAutoRefresh) {
@@ -4709,20 +4911,31 @@
         return;
       }
 
-      tbody.innerHTML = list.map(p => `
-        <tr class="${p.is_trojan ? 'trojan-row' : ''} ${selectedProcessPid === p.pid ? 'selected-task-row' : ''}" onclick="selectTask(${p.pid}, event)" title="Click to view file location and details">
+      tbody.innerHTML = list.map(p => {
+        const score = typeof p.risk_score === "number" ? p.risk_score : (p.is_trojan ? 85 : 0);
+        const level = p.risk_level || (p.is_trojan ? "Malicious" : "Clean");
+        let statusHtml = `<span class="badge-clean"><svg class="icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> OK · ${score}</span>`;
+        if (p.allowlisted && level === "Clean") {
+          statusHtml = `<span class="badge-clean">[TRUSTED]</span>`;
+        } else if (level === "Malicious" || p.is_trojan) {
+          statusHtml = `<span class="badge-trojan">[MALICIOUS · ${score}]</span>`;
+        } else if (level === "Suspicious") {
+          statusHtml = `<span class="badge-suspicious">[SUSPICIOUS · ${score}]</span>`;
+        }
+        const parentHint = p.parent_name ? `← ${escapeHtml(p.parent_name)}` : "";
+
+        return `
+        <tr class="${p.is_trojan || level === 'Malicious' ? 'trojan-row' : ''} ${selectedProcessPid === p.pid ? 'selected-task-row' : ''}" onclick="selectTask(${p.pid}, event)" title="Click to inspect behavior, lineage, and memory">
           <td class="pid-cell col-pid">${p.pid}</td>
           <td class="col-name" style="font-weight: 500;">
-            <span class="truncate-path" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+            <div style="display: flex; align-items: baseline; gap: 8px; min-width: 0;">
+              <span class="truncate-path" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+              ${parentHint ? `<span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); white-space: nowrap;">${parentHint}</span>` : ""}
+            </div>
           </td>
           <td class="col-cpu" style="font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500;">${p.cpu_usage.toFixed(1)}%</td>
           <td class="col-mem" style="font-family: var(--font-mono); font-variant-numeric: tabular-nums;">${p.memory_mb.toFixed(1)} MB</td>
-          <td class="col-status">
-            ${p.is_trojan
-              ? '<span class="badge-trojan">[THREAT]</span>'
-              : '<span class="badge-clean"><svg class="icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> OK</span>'
-            }
-          </td>
+          <td class="col-status">${statusHtml}</td>
           <td class="col-action">
             <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); killProcess(${p.pid}, '${escapeHtml(p.name)}')">
               <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
@@ -4730,7 +4943,8 @@
             </button>
           </td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
 
       updateInspector();
     }
@@ -4772,29 +4986,51 @@
         return;
       }
 
+      const score = typeof p.risk_score === "number" ? p.risk_score : (p.is_trojan ? 85 : 0);
+      const level = p.risk_level || (p.is_trojan ? "Malicious" : "Clean");
       title.textContent = `${p.name} (PID: ${p.pid})`;
       if (badge) {
-        badge.innerHTML = p.is_trojan
-          ? '<span class="badge-trojan">[THREAT: TROJAN]</span>'
-          : '<span class="badge-clean"><svg class="icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> [VERIFIED]</span>';
+        if (level === "Malicious" || p.is_trojan) {
+          badge.innerHTML = `<span class="badge-trojan">[MALICIOUS · ${score}/100]</span>`;
+        } else if (level === "Suspicious") {
+          badge.innerHTML = `<span class="badge-suspicious">[SUSPICIOUS · ${score}/100]</span>`;
+        } else if (p.allowlisted) {
+          badge.innerHTML = `<span class="badge-clean">[ALLOWLISTED · ${score}/100]</span>`;
+        } else {
+          badge.innerHTML = `<span class="badge-clean"><svg class="icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> [CLEAN · ${score}/100]</span>`;
+        }
       }
 
       const locationText = p.exe_path || "System / Protected kernel process (path concealed by Windows OS)";
       const hasValidPath = Boolean(p.exe_path);
+      const parentSummary = p.parent_name
+        ? `${escapeHtml(p.parent_name)} (PPID: ${p.ppid ?? "?"})`
+        : (p.ppid ? `PPID: ${p.ppid}` : "Root / Kernel");
+      const signals = Array.isArray(p.signals) ? p.signals : [];
+      const cachedAudit = processMemoryAuditCache[p.pid];
+      const auditHtml = cachedAudit ? renderMemoryAuditSummary(cachedAudit) : "";
 
       body.innerHTML = `
         <div class="inspector-detail-row">
           <label>Executable location on disk:</label>
           <div class="inspector-path-box">
             <span class="truncate-path" title="${escapeHtml(locationText)}" style="flex: 1; min-width: 0;">${escapeHtml(locationText)}</span>
-            ${hasValidPath ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); copyPath('${escapeHtml(p.exe_path)}')" title="Copy path" style="flex-shrink: 0;"><svg class="icon-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copy</button>` : ''}
+            ${hasValidPath ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); copySelectedProcessPath(${p.pid})" title="Copy path" style="flex-shrink: 0;"><svg class="icon-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copy</button>` : ''}
           </div>
         </div>
         <div class="inspector-stats-row">
           <span>CPU usage: <strong>${p.cpu_usage.toFixed(1)}%</strong></span>
           <span>Memory: <strong>${p.memory_mb.toFixed(1)} MB</strong></span>
-          <span>Status: <strong>${p.is_trojan ? 'Suspicious' : 'Normal'}</strong></span>
+          <span>Parent: <strong>${parentSummary}</strong></span>
+          <span>Confidence: <strong>${score}/100 (${escapeHtml(level)})</strong></span>
         </div>
+        ${signals.length > 0 ? `
+        <div class="inspector-detail-row">
+          <label>Behavioral &amp; anti-evasion signals:</label>
+          <div class="edr-signals-list">
+            ${signals.map(sig => `<span class="edr-signal-chip">${escapeHtml(sig)}</span>`).join("")}
+          </div>
+        </div>` : ''}
         ${p.cmd ? `
         <div class="inspector-detail-row">
           <label>Command line arguments:</label>
@@ -4802,15 +5038,23 @@
             <span class="truncate-path" title="${escapeHtml(p.cmd)}" style="flex: 1; min-width: 0;">${escapeHtml(p.cmd)}</span>
           </div>
         </div>` : ''}
+        ${auditHtml}
         <div class="inspector-actions-bar">
+          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); inspectProcessMemory(${p.pid})">
+            <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Inspect memory (YARA-X)
+          </button>
           ${hasValidPath ? `
-            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); openTaskLocation('${escapeHtml(p.exe_path)}')">
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); openSelectedProcessLocation(${p.pid})">
               <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
               Open location
             </button>
-            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); scanTaskBinary('${escapeHtml(p.exe_path)}')">
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); scanSelectedProcessBinary(${p.pid})">
               <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               Scan file
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); allowlistSelectedProcess(${p.pid})">
+              Allowlist binary
             </button>
           ` : ''}
           <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); killProcess(${p.pid}, '${escapeHtml(p.name)}')">
@@ -4852,6 +5096,223 @@
       });
     }
 
+    const processMemoryAuditCache = {};
+    let edrStrictModeEnabled = false;
+    let isAllowlistDrawerOpen = false;
+
+    function openSelectedProcessLocation(pid) {
+      const p = allProcesses.find(item => item.pid === pid);
+      if (p && p.exe_path) openTaskLocation(p.exe_path);
+    }
+
+    function scanSelectedProcessBinary(pid) {
+      const p = allProcesses.find(item => item.pid === pid);
+      if (p && p.exe_path) scanTaskBinary(p.exe_path);
+    }
+
+    function copySelectedProcessPath(pid) {
+      const p = allProcesses.find(item => item.pid === pid);
+      if (p && p.exe_path) copyPath(p.exe_path);
+    }
+
+    function renderMemoryAuditSummary(audit) {
+      if (!audit) return "";
+      const sigs = Array.isArray(audit.signals) ? audit.signals : [];
+      const signerLabel = audit.is_signed
+        ? (audit.publisher ? `Signed (${escapeHtml(audit.publisher)})` : "Signed")
+        : "Unsigned binary";
+      return `
+        <div class="edr-memory-audit-box" id="memoryAuditResult">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <strong style="color: var(--text);">Deep Memory &amp; Trust Audit</strong>
+            <span style="color: ${audit.risk_score >= 70 ? 'var(--danger)' : 'var(--text)'};">[${escapeHtml(audit.risk_level || 'Clean')} · ${audit.risk_score}/100]</span>
+          </div>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; color: var(--text-muted);">
+            <span>Authenticode: <strong style="color: var(--text);">${signerLabel}</strong></span>
+            <span>Unbacked RWX regions: <strong style="color: var(--text);">${audit.unbacked_rwx_count}</strong></span>
+          </div>
+          ${sigs.length > 0 ? `
+            <div class="edr-signals-list">
+              ${sigs.map(s => `<span class="edr-signal-chip">${escapeHtml(s)}</span>`).join("")}
+            </div>
+          ` : `<div style="margin-top: 6px; color: var(--text-muted);">No injected shellcode or unbacked PE headers detected in accessible regions.</div>`}
+        </div>
+      `;
+    }
+
+    async function inspectProcessMemory(pid) {
+      const invoke = getInvoke();
+      if (!invoke) return;
+      const p = allProcesses.find(item => item.pid === pid);
+      if (!p) return;
+      showToast(`Sweeping private executable memory for ${p.name} (PID ${pid})...`, "info");
+      try {
+        const audit = await invoke("scan_process_memory", { pid, exePath: p.exe_path || "" });
+        processMemoryAuditCache[pid] = audit;
+        if (selectedProcessPid === pid) {
+          updateInspector();
+        }
+        showToast(`Memory audit complete: ${audit.risk_level} (${audit.risk_score}/100)`, audit.risk_score >= 70 ? "error" : "success");
+      } catch (e) {
+        showToast(`Memory sweep unavailable for PID ${pid}: ${e}`, "error");
+      }
+    }
+
+    async function allowlistSelectedProcess(pid) {
+      const invoke = getInvoke();
+      if (!invoke) return;
+      const p = allProcesses.find(item => item.pid === pid);
+      if (!p || !p.exe_path) return;
+      try {
+        const policy = await invoke("add_allowlist_entry", {
+          kind: "directory",
+          value: p.exe_path,
+          note: `Added from Process Monitor (${p.name})`,
+        });
+        updateAllowlistUi(policy);
+        showToast(`Allowlisted ${p.name}`, "success");
+        await loadProcesses(false);
+      } catch (e) {
+        showToast(`Allowlist update failed: ${e}`, "error");
+      }
+    }
+
+    async function refreshEdrTelemetryStatus() {
+      const invoke = getInvoke();
+      if (!invoke) return;
+      try {
+        const st = await invoke("get_edr_telemetry_status");
+        const modeEl = document.getElementById("edrEtwMode");
+        const bufEl = document.getElementById("edrEtwBuffered");
+        const sysEl = document.getElementById("edrSyscallAnomalies");
+        const pidEl = document.getElementById("edrTrackedPids");
+        const allowCountEl = document.getElementById("edrAllowlistCount");
+        const strictBtn = document.getElementById("strictModeToggleBtn");
+
+        if (modeEl && st.etw) modeEl.textContent = st.etw.mode || "Ready";
+        if (bufEl && st.etw) bufEl.textContent = String(st.etw.buffered_events ?? 0);
+        if (sysEl && st.etw) sysEl.textContent = String(st.etw.syscall_anomalies ?? 0);
+        if (pidEl) pidEl.textContent = String(st.tracked_pids ?? 0);
+        if (allowCountEl) allowCountEl.textContent = String(st.allowlist_count ?? 0);
+
+        edrStrictModeEnabled = Boolean(st.strict_mode);
+        if (strictBtn) {
+          strictBtn.setAttribute("aria-pressed", edrStrictModeEnabled ? "true" : "false");
+          strictBtn.textContent = `Strict Mode: ${edrStrictModeEnabled ? "ON" : "OFF"}`;
+        }
+      } catch (e) {
+        console.warn("EDR status unavailable:", e);
+      }
+    }
+
+    async function toggleEdrStrictMode() {
+      const invoke = getInvoke();
+      if (!invoke) return;
+      try {
+        const nextState = await invoke("toggle_strict_mode", { enabled: !edrStrictModeEnabled });
+        edrStrictModeEnabled = Boolean(nextState);
+        const strictBtn = document.getElementById("strictModeToggleBtn");
+        if (strictBtn) {
+          strictBtn.setAttribute("aria-pressed", edrStrictModeEnabled ? "true" : "false");
+          strictBtn.textContent = `Strict Mode: ${edrStrictModeEnabled ? "ON" : "OFF"}`;
+        }
+        showToast(`Strict Behavioral Policy ${edrStrictModeEnabled ? "enabled" : "disabled"}`, "info");
+        await loadProcesses(false);
+      } catch (e) {
+        showToast(`Could not toggle Strict Mode: ${e}`, "error");
+      }
+    }
+
+    async function toggleAllowlistDrawer() {
+      isAllowlistDrawerOpen = !isAllowlistDrawerOpen;
+      const drawer = document.getElementById("edrPolicyDrawer");
+      const btn = document.getElementById("allowlistDrawerBtn");
+      if (drawer) drawer.classList.toggle("is-open", isAllowlistDrawerOpen);
+      if (btn) btn.setAttribute("aria-pressed", isAllowlistDrawerOpen ? "true" : "false");
+      if (isAllowlistDrawerOpen) {
+        await loadEdrPolicy();
+      }
+    }
+
+    function updateAllowlistUi(policy) {
+      const container = document.getElementById("edrAllowlistContainer");
+      const countEl = document.getElementById("edrAllowlistCount");
+      const entries = (policy && Array.isArray(policy.allowlist)) ? policy.allowlist : [];
+      if (countEl) countEl.textContent = String(entries.length);
+      if (!container) return;
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">No active exclusions. Unsigned scripts and high-risk payloads will be scored normally.</div>`;
+        return;
+      }
+
+      container.innerHTML = entries.map((entry, idx) => `
+        <div class="edr-allowlist-row">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+            <span style="padding: 1px 6px; border: 1px solid var(--border); border-radius: var(--radius-xs); color: var(--text-muted); text-transform: uppercase;">${escapeHtml(entry.kind)}</span>
+            <span class="truncate-path" title="${escapeHtml(entry.value)}" style="color: var(--text);">${escapeHtml(entry.value)}</span>
+            ${entry.note ? `<span style="color: var(--text-muted);">(${escapeHtml(entry.note)})</span>` : ""}
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="removeAllowlistPolicyEntry(${idx})">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    let currentAllowlistCache = [];
+
+    async function loadEdrPolicy() {
+      const invoke = getInvoke();
+      if (!invoke) return;
+      try {
+        const policy = await invoke("get_edr_policy");
+        currentAllowlistCache = Array.isArray(policy.allowlist) ? policy.allowlist : [];
+        updateAllowlistUi(policy);
+      } catch (e) {
+        console.warn("Could not load EDR policy:", e);
+      }
+    }
+
+    async function addAllowlistPolicyEntry() {
+      const invoke = getInvoke();
+      if (!invoke) return;
+      const kindEl = document.getElementById("allowlistKindSelect");
+      const valEl = document.getElementById("allowlistValueInput");
+      const noteEl = document.getElementById("allowlistNoteInput");
+      const kind = kindEl ? kindEl.value : "directory";
+      const value = valEl ? valEl.value.trim() : "";
+      const note = noteEl ? noteEl.value.trim() : "";
+      if (!value) {
+        showToast("Enter a directory path, publisher CN, or SHA-256 hash", "error");
+        return;
+      }
+      try {
+        const policy = await invoke("add_allowlist_entry", { kind, value, note: note || null });
+        currentAllowlistCache = Array.isArray(policy.allowlist) ? policy.allowlist : [];
+        updateAllowlistUi(policy);
+        if (valEl) valEl.value = "";
+        if (noteEl) noteEl.value = "";
+        showToast("Allowlist entry added", "success");
+        await loadProcesses(false);
+      } catch (e) {
+        showToast(`Failed to add exclusion: ${e}`, "error");
+      }
+    }
+
+    async function removeAllowlistPolicyEntry(index) {
+      const invoke = getInvoke();
+      const entry = currentAllowlistCache[index];
+      if (!invoke || !entry) return;
+      try {
+        const policy = await invoke("remove_allowlist_entry", { kind: entry.kind, value: entry.value });
+        currentAllowlistCache = Array.isArray(policy.allowlist) ? policy.allowlist : [];
+        updateAllowlistUi(policy);
+        showToast("Allowlist entry removed", "info");
+        await loadProcesses(false);
+      } catch (e) {
+        showToast(`Failed to remove exclusion: ${e}`, "error");
+      }
+    }
+
     function getFilteredProcesses() {
       const input = document.getElementById("processSearchInput");
       const q = input ? input.value.trim().toLowerCase() : "";
@@ -4890,7 +5351,10 @@
     }
 
     function onProcessSortSelectChange(val) {
-      if (val === "cpu-desc") {
+      if (val === "risk-desc") {
+        processSortColumn = "risk";
+        processSortDirection = "desc";
+      } else if (val === "cpu-desc") {
         processSortColumn = "cpu";
         processSortDirection = "desc";
       } else if (val === "cpu-asc") {
@@ -4927,6 +5391,10 @@
 
       // Apply sorting
       filtered.sort((a, b) => {
+        if (processSortColumn === 'risk') {
+          const rDiff = (b.risk_score || 0) - (a.risk_score || 0);
+          return rDiff !== 0 ? rDiff : b.cpu_usage - a.cpu_usage;
+        }
         let valA, valB;
         if (processSortColumn === 'cpu') {
           valA = a.cpu_usage;
@@ -4944,7 +5412,7 @@
         if (q) {
           statusText.textContent = `Showing ${filtered.length} of ${allProcesses.length} process(es) matching "${q}"`;
         } else {
-          const sortLabel = processSortColumn === 'cpu' ? 'CPU' : 'Memory';
+          const sortLabel = processSortColumn === 'risk' ? 'Risk' : (processSortColumn === 'cpu' ? 'CPU' : 'Memory');
           const dirLabel = processSortDirection === 'asc' ? '▲ Low' : '▼ High';
           statusText.textContent = `Monitoring ${allProcesses.length} active process(es) — Sorted by ${sortLabel}: ${dirLabel}`;
         }
@@ -5000,7 +5468,11 @@
         { name: "Suspicious_Webshell", category: "Webshell / Backdoor", description: "Detects common PHP webshells (c99, r57, b374k, eval base64)" },
         { name: "Suspicious_PowerShell_Downloader", category: "Malicious Script", description: "Detects encoded PowerShell cradles, certutil, bitsadmin downloads" },
         { name: "Ransomware_Extortion_Note", category: "Ransomware", description: "Detects ransomware encryption notes and payment demands" },
-        { name: "Suspicious_Reverse_Shell", category: "Command & Control", description: "Detects interactive netcat, bash, and python reverse shell pipes" }
+        { name: "Suspicious_Reverse_Shell", category: "Command & Control", description: "Detects interactive netcat, bash, and python reverse shell pipes" },
+        { name: "Evasion_API_Hashing_Traversal", category: "Anti-Evasion / PEB", description: "Detects ROR13/DJB2 dynamic export resolution and PEB InLoadOrder module walking" },
+        { name: "Evasion_Direct_Syscall_Stub", category: "Anti-Evasion / Syscall", description: "Detects direct syscall stubs (Hell's Gate / Tartarus' Gate) bypassing ntdll.dll hooks" },
+        { name: "Evasion_Decryption_Stub_Loop", category: "Anti-Evasion / Stub", description: "Detects in-memory XOR/ROL payload decryption stubs" },
+        { name: "Evasion_Reflective_Loader_Beacon", category: "Anti-Evasion / Reflective", description: "Detects reflective DLL loaders and unbacked beacon memory structures" }
       ];
 
       if (invoke) {

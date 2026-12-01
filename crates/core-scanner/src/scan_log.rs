@@ -125,6 +125,9 @@ mod tests {
             path: "test/file.exe".into(),
             sha256: "hash123".into(),
             matched_rule: Some("Test_Rule".into()),
+            confidence_score: 80,
+            risk_level: "Malicious".into(),
+            signals: vec!["[+80] YARA-X matched rule: Test_Rule".into()],
         }];
 
         append_scan_log(&log_file, "C:/test_folder", 10, 42, &findings).unwrap();

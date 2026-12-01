@@ -10,10 +10,13 @@ fn main() {
     if args.len() >= 2 && (args[1] == "--watch" || args[1] == "-w") {
         let watch_path = args.get(2).map(|s| s.as_str()).unwrap_or(".");
         let watch_dir = PathBuf::from(watch_path);
-        println!("Sentinel AV Daemon (Phase 1 & 2) — Active Real-Time File Defense initialized.");
-        println!("Monitoring directory: {}", watch_dir.display());
+        let stealth_channel = core_scanner::anti_evasion_tracker::generate_stealth_pipe_name();
+        println!("Sentinel AV EDR Daemon — Active Real-Time Defense initialized.");
+        println!("Monitoring directory: {} (Telemetry IPC: {})", watch_dir.display(), stealth_channel);
         println!("Press Ctrl+C to terminate background daemon.");
 
+        let mut etw_sensor = kernel_sensor::etw_monitor::EtwTelemetryMonitor::new();
+        etw_sensor.start();
         let mut sensor = kernel_sensor::DirectorySensor::new(watch_dir);
         let rules_dir = PathBuf::from("rules");
 

@@ -9,6 +9,21 @@ walkdir = "2"
 yara-x = "1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+nom = "8.0"
+base64 = "0.23"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Security_WinTrust",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Threading",
+    "Win32_System_EventLog",
+] }
 
 [dev-dependencies]
 quarantine = { path = "../quarantine" }

@@ -4,6 +4,7 @@ use yara_x::{Compiler, Rules, Scanner};
 
 const EMBEDDED_BASIC: &str = include_str!("../../../rules/basic_threats.yar");
 const EMBEDDED_MALWARE: &str = include_str!("../../../rules/malware_signatures.yar");
+const EMBEDDED_ANTI_EVASION: &str = include_str!("../../../rules/anti_evasion.yar");
 
 // Obfuscated EICAR rule to prevent false-positive detection of sentinel-av.exe by host antivirus scanners
 const OBFUSCATED_EICAR: &[u8] = &[
@@ -105,6 +106,7 @@ pub fn load_rules(rules_dir: &Path) -> Result<Rules, String> {
         let eicar_rule = get_embedded_eicar();
         compiler.add_source(eicar_rule.as_str()).map_err(|e| e.to_string())?;
         compiler.add_source(EMBEDDED_MALWARE).map_err(|e| e.to_string())?;
+        compiler.add_source(EMBEDDED_ANTI_EVASION).map_err(|e| e.to_string())?;
     }
 
     Ok(compiler.build())
@@ -129,4 +131,17 @@ pub fn scan_file_with_rules(rules: &Rules, path: &Path) -> Option<String> {
         .matching_rules()
         .next()
         .map(|rule| rule.identifier().to_string())
+}
+
+/// Zero-copy YARA-X scan over an in-memory or deobfuscated byte slice.
+pub fn scan_bytes_with_rules(rules: &Rules, data: &[u8]) -> Vec<String> {
+    let mut scanner = Scanner::new(rules);
+    scanner.fast_scan(true);
+    match scanner.scan(data) {
+        Ok(results) => results
+            .matching_rules()
+            .map(|rule| rule.identifier().to_string())
+            .collect(),
+        Err(_) => Vec::new(),
+    }
 }

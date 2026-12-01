@@ -1,12 +1,23 @@
+use core_scanner::anti_evasion_tracker::{BehaviorEventKind, StatefulBehaviorTracker};
+use core_scanner::policy::{self, AllowlistEntry, EdrPolicy};
+use core_scanner::process_shield::{self, AnomalyVerdict, ProcessContext};
+use core_scanner::risk_scoring::{signal, RiskSignal, ThreatAssessment};
+use kernel_sensor::etw_monitor::{EtwSensorStatus, EtwTelemetryMonitor};
 use quarantine::QuarantineEntry;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{LazyLock, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use sysinfo::{Pid, System};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
+
+static ETW_SENSOR: LazyLock<Mutex<EtwTelemetryMonitor>> =
+    LazyLock::new(|| Mutex::new(EtwTelemetryMonitor::new()));
+static BEHAVIOR_TRACKER: LazyLock<Mutex<StatefulBehaviorTracker>> =
+    LazyLock::new(|| Mutex::new(StatefulBehaviorTracker::new()));
 
 #[derive(serde::Serialize)]
 struct FolderOption {
@@ -31,12 +42,26 @@ struct ScanSummary {
 #[derive(serde::Serialize)]
 struct ProcessInfo {
     pid: u32,
+    ppid: Option<u32>,
     name: String,
+    parent_name: String,
     cpu_usage: f32,
     memory_mb: f64,
     is_trojan: bool,
     exe_path: String,
     cmd: String,
+    risk_score: u32,
+    risk_level: String,
+    signals: Vec<String>,
+    allowlisted: bool,
+}
+
+#[derive(serde::Serialize)]
+struct EdrTelemetryOverview {
+    etw: EtwSensorStatus,
+    strict_mode: bool,
+    allowlist_count: usize,
+    tracked_pids: usize,
 }
 
 #[derive(serde::Serialize)]
@@ -262,7 +287,7 @@ static SYSTEM_MONITOR: Mutex<Option<System>> = Mutex::new(None);
 #[tauri::command]
 fn get_system_processes() -> Result<Vec<ProcessInfo>, String> {
     let mut guard = SYSTEM_MONITOR.lock().map_err(|e| e.to_string())?;
-    
+
     let mut sys = if let Some(sys) = guard.take() {
         sys
     } else {
@@ -274,34 +299,189 @@ fn get_system_processes() -> Result<Vec<ProcessInfo>, String> {
 
     sys.refresh_processes();
 
+    let edr_policy = EdrPolicy::load_from_path(&policy::get_default_policy_path());
+    let now_secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+
+    let pid_names: HashMap<u32, String> = sys
+        .processes()
+        .iter()
+        .map(|(pid, p)| (pid.as_u32(), p.name().to_string()))
+        .collect();
+
     let trojan_keywords = [
         "trojan", "malware", "virus", "ransomware", "spyware",
         "keylogger", "rootkit", "backdoor", "botnet", "miner",
-        "cryptojack", "mimikatz", "payload"
+        "cryptojack", "mimikatz", "payload",
     ];
 
-    let processes: Vec<ProcessInfo> = sys.processes().values()
+    let mut tracker = BEHAVIOR_TRACKER.lock().ok();
+
+    let processes: Vec<ProcessInfo> = sys
+        .processes()
+        .values()
+        .filter(|proc| (proc.memory() as f64 / 1024.0 / 1024.0) > 1.0)
         .map(|proc| {
-            let name_lower = proc.name().to_lowercase();
-            let is_trojan = trojan_keywords.iter().any(|kw| name_lower.contains(kw));
+            let pid = proc.pid().as_u32();
+            let ppid = proc.parent().map(|p| p.as_u32());
+            let parent_name = ppid
+                .and_then(|id| pid_names.get(&id).cloned())
+                .unwrap_or_default();
+            let name = proc.name().to_string();
+            let name_lower = name.to_lowercase();
             let exe_path = proc.exe().map(|p| p.display().to_string()).unwrap_or_default();
             let cmd = proc.cmd().join(" ");
+
+            let mut signals: Vec<RiskSignal> = Vec::new();
+            let keyword_hit = trojan_keywords.iter().any(|kw| name_lower.contains(kw));
+            if keyword_hit {
+                signals.push(signal("PROCESS_NAME_INDICATOR", 70, "Suspicious process name indicator"));
+            }
+
+            let ctx = ProcessContext {
+                pid,
+                ppid,
+                name: name.clone(),
+                parent_name: parent_name.clone(),
+                exe_path: exe_path.clone(),
+                cmd: cmd.clone(),
+                is_signed: false,
+            };
+
+            for verdict in process_shield::evaluate_process_behavior(&ctx, edr_policy.strict_mode, None) {
+                match verdict {
+                    AnomalyVerdict::SuspiciousParentChild { parent, child } => {
+                        signals.push(signal(
+                            "LOLBIN_PARENT_CHILD",
+                            35,
+                            format!("Suspicious parent-child lineage: {parent} -> {child}"),
+                        ));
+                        if let Some(ref mut tr) = tracker {
+                            tr.record_event(pid, now_secs, BehaviorEventKind::LolbinSpawn { child_name: child });
+                        }
+                    }
+                    AnomalyVerdict::SuspiciousCommandLine { reason } => {
+                        signals.push(signal("SUSPICIOUS_CLI_OR_SCRIPT", 40, reason));
+                    }
+                    AnomalyVerdict::StrictPolicyViolation { reason } => {
+                        signals.push(signal("STRICT_MODE_LOLBIN", 45, reason));
+                    }
+                    AnomalyVerdict::Benign => {}
+                }
+            }
+
+            if let Some(ref tr) = tracker {
+                if let Some(sleep_msg) = tr.check_sleep_evasion_correlation(pid, now_secs) {
+                    signals.push(signal("SLEEP_EVASION_CORRELATED", 25, sleep_msg));
+                }
+            }
+
+            let exe_opt = if exe_path.is_empty() { None } else { Some(Path::new(&exe_path)) };
+            let allowlisted = edr_policy.is_allowlisted(exe_opt, None, None);
+            let assessment = ThreatAssessment::evaluate(signals, allowlisted);
+            let is_trojan = keyword_hit || assessment.score >= 70;
+
             ProcessInfo {
-                pid: proc.pid().as_u32(),
-                name: proc.name().to_string(),
+                pid,
+                ppid,
+                name,
+                parent_name,
                 cpu_usage: proc.cpu_usage(),
                 memory_mb: proc.memory() as f64 / 1024.0 / 1024.0,
                 is_trojan,
                 exe_path,
                 cmd,
+                risk_score: assessment.score,
+                risk_level: assessment.verdict.as_str().to_string(),
+                signals: assessment.summary_strings(),
+                allowlisted: assessment.allowlisted,
             }
         })
-        .filter(|p| p.memory_mb > 1.0)
         .collect();
 
     *guard = Some(sys);
 
     Ok(processes)
+}
+
+#[tauri::command]
+async fn scan_process_memory(
+    app: tauri::AppHandle,
+    pid: u32,
+    exe_path: String,
+) -> Result<core_scanner::ProcessMemoryAudit, String> {
+    let rules_dir = resolve_bundle_rules_dir(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        Ok(core_scanner::scan_process_edr(pid, Path::new(&exe_path), &rules_dir))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn get_edr_telemetry_status() -> Result<EdrTelemetryOverview, String> {
+    let etw = ETW_SENSOR
+        .lock()
+        .map_err(|e| e.to_string())?
+        .status();
+    let policy = EdrPolicy::load_from_path(&policy::get_default_policy_path());
+    let tracked_pids = BEHAVIOR_TRACKER
+        .lock()
+        .map(|t| t.tracked_pid_count())
+        .unwrap_or(0);
+
+    Ok(EdrTelemetryOverview {
+        etw,
+        strict_mode: policy.strict_mode,
+        allowlist_count: policy.allowlist.len(),
+        tracked_pids,
+    })
+}
+
+#[tauri::command]
+fn toggle_strict_mode(enabled: bool) -> Result<bool, String> {
+    let path = policy::get_default_policy_path();
+    let mut policy = EdrPolicy::load_from_path(&path);
+    policy.strict_mode = enabled;
+    policy.save_to_path(&path).map_err(|e| e.to_string())?;
+    Ok(policy.strict_mode)
+}
+
+#[tauri::command]
+fn get_edr_policy() -> EdrPolicy {
+    EdrPolicy::load_from_path(&policy::get_default_policy_path())
+}
+
+#[tauri::command]
+fn add_allowlist_entry(kind: String, value: String, note: String) -> Result<EdrPolicy, String> {
+    let path = policy::get_default_policy_path();
+    let mut policy = EdrPolicy::load_from_path(&path);
+    let trimmed = value.trim().to_string();
+    if trimmed.is_empty() {
+        return Err("Allowlist value cannot be empty".into());
+    }
+    if !policy.allowlist.iter().any(|e| e.kind == kind && e.value.eq_ignore_ascii_case(&trimmed)) {
+        policy.allowlist.push(AllowlistEntry {
+            kind,
+            value: trimmed,
+            note,
+        });
+        policy.save_to_path(&path).map_err(|e| e.to_string())?;
+    }
+    Ok(policy)
+}
+
+#[tauri::command]
+fn remove_allowlist_entry(kind: String, value: String) -> Result<EdrPolicy, String> {
+    let path = policy::get_default_policy_path();
+    let mut policy = EdrPolicy::load_from_path(&path);
+    policy
+        .allowlist
+        .retain(|e| !(e.kind == kind && e.value.eq_ignore_ascii_case(&value)));
+    policy.save_to_path(&path).map_err(|e| e.to_string())?;
+    Ok(policy)
 }
 
 #[tauri::command]
@@ -416,6 +596,26 @@ fn get_active_signatures() -> Vec<RuleSummary> {
             category: "Command & Control".into(),
             description: "Detects interactive netcat, bash, and python reverse shell pipes".into(),
         },
+        RuleSummary {
+            name: "Evasion_API_Hashing_Traversal".into(),
+            category: "Anti-Evasion / Shellcode".into(),
+            description: "Detects PEB export traversal paired with ROR13 / DJB2 API hashing loops".into(),
+        },
+        RuleSummary {
+            name: "Evasion_Direct_Syscall_Stub".into(),
+            category: "Anti-Evasion / Direct Syscall".into(),
+            description: "Detects Hell's Gate, Halo's Gate, and SysWhispers direct syscall stubs".into(),
+        },
+        RuleSummary {
+            name: "Evasion_Decryption_Stub_Loop".into(),
+            category: "Anti-Evasion / Crypter".into(),
+            description: "Detects tight XOR/ROL decryption stub loops over executable allocations".into(),
+        },
+        RuleSummary {
+            name: "Evasion_Reflective_Loader_Beacon".into(),
+            category: "In-Memory Loader".into(),
+            description: "Detects reflective DLL loaders and Cobalt Strike / Sliver beacon markers in memory".into(),
+        },
     ]
 }
 
@@ -521,6 +721,10 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             register_app_user_model_id("com.itsvrtx.sentinelav", "Sentinel AV");
 
+            if let Ok(mut etw) = ETW_SENSOR.lock() {
+                etw.start();
+            }
+
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_min_size(Some(tauri::LogicalSize::new(920.0, 640.0)));
                 let _ = window.set_always_on_top(false);
@@ -599,6 +803,12 @@ pub fn run() {
             delete_item,
             delete_all_items,
             get_system_processes,
+            scan_process_memory,
+            get_edr_telemetry_status,
+            toggle_strict_mode,
+            get_edr_policy,
+            add_allowlist_entry,
+            remove_allowlist_entry,
             kill_process,
             open_file_location,
             get_scan_logs,
