@@ -311,6 +311,18 @@ pub fn delete_permanently(id: &str, vault_dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Permanently deletes all files in the quarantine vault — call ONLY after user confirmation.
+pub fn delete_all(vault_dir: &Path) -> io::Result<usize> {
+    let items = list_quarantined(vault_dir)?;
+    let mut deleted_count = 0;
+    for item in items {
+        if delete_permanently(&item.id, vault_dir).is_ok() {
+            deleted_count += 1;
+        }
+    }
+    Ok(deleted_count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -398,6 +410,28 @@ mod tests {
         delete_permanently(&entry.id, &vault_dir).unwrap();
         assert!(!quar_path.exists());
         assert!(!meta_path.exists());
+
+        let _ = fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn test_delete_all() {
+        let temp_dir = std::env::temp_dir().join(format!("sentinel_del_all_test_{}", std::process::id()));
+        let _ = fs::create_dir_all(&temp_dir);
+
+        let vault_dir = temp_dir.join("vault");
+        let f1 = temp_dir.join("one.txt");
+        let f2 = temp_dir.join("two.txt");
+        fs::write(&f1, b"Malicious payload 1").unwrap();
+        fs::write(&f2, b"Malicious payload 2").unwrap();
+
+        quarantine_file(&f1, "sha_one", "Rule_One", &vault_dir).unwrap();
+        quarantine_file(&f2, "sha_two", "Rule_Two", &vault_dir).unwrap();
+        assert_eq!(list_quarantined(&vault_dir).unwrap().len(), 2);
+
+        let deleted = delete_all(&vault_dir).unwrap();
+        assert_eq!(deleted, 2);
+        assert!(list_quarantined(&vault_dir).unwrap().is_empty());
 
         let _ = fs::remove_dir_all(&temp_dir);
     }

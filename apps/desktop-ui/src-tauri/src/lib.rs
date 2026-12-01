@@ -250,6 +250,12 @@ fn delete_item(id: String) -> Result<(), String> {
     quarantine::delete_permanently(&id, &vault).map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn delete_all_items() -> Result<usize, String> {
+    let vault = get_vault_path();
+    quarantine::delete_all(&vault).map_err(|e| e.to_string())
+}
+
 // Global system monitor cache for accurate delta CPU measurement
 static SYSTEM_MONITOR: Mutex<Option<System>> = Mutex::new(None);
 
@@ -591,6 +597,7 @@ pub fn run() {
             restore_item,
             restore_all_items,
             delete_item,
+            delete_all_items,
             get_system_processes,
             kill_process,
             open_file_location,

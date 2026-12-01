@@ -6,47 +6,49 @@
   <title>Sentinel AV — Antivirus Engine</title>
   <style>
     :root {
-      /* Dark mode (Default) - Pure monochrome with true black */
-      --bg: #000000;
-      --surface: #0a0a0a;
-      --surface-2: #111111;
-      --surface-3: #161616;
-      --surface-hover: #1c1c1c;
-      --border: #1f1f1f;
-      --border-subtle: #141414;
+      /* Dark mode (Default) - Clinical graphite & monochrome instrumentation */
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface-2: #161616;
+      --surface-3: #1c1c1c;
+      --surface-hover: #222222;
+      --border: #262626;
+      --border-subtle: #1c1c1c;
       --border-focus: #52525b;
-      --border-accent: #27272a;
-      --text: #ffffff;
-      --text-main: #ffffff;
-      --text-muted: #71717a;
-      --text-secondary: #a1a1aa;
-      --accent: #ffffff;
-      --accent-hover: #e4e4e7;
+      --border-accent: #333333;
+      --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --text: #e5e5e5;
+      --text-main: #e5e5e5;
+      --text-muted: #737373;
+      --text-secondary: #a3a3a3;
+      --accent: #e5e5e5;
+      --accent-hover: #ffffff;
       --accent-glow: transparent;
       --danger: #ef4444;
       --danger-hover: #dc2626;
-      --danger-bg: #140505;
-      --danger-border: #7f1d1d;
+      --danger-bg: #170a0a;
+      --danger-border: #451a1a;
       --success: #10b981;
-      --success-bg: #05140b;
-      --success-border: #064e3b;
+      --success-bg: #071710;
+      --success-border: #113828;
       --warning: #f59e0b;
-      --warning-bg: #140e05;
-      --warning-border: #78350f;
+      --warning-bg: #171107;
+      --warning-border: #452e0d;
       --shadow: none;
       --shadow-sm: none;
-      --radius: 6px;
-      --radius-sm: 4px;
-      --radius-xs: 2px;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-xs: 4px;
       --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
       --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      --transition: 0.12s ease;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --transition: 140ms var(--ease-out);
     }
 
     [data-theme="light"] {
-      /* Light mode - Pure white high-contrast */
-      --bg: #ffffff;
-      --surface: #fafafa;
+      /* Light mode - Crisp high-contrast graphite */
+      --bg: #fafafa;
+      --surface: #ffffff;
       --surface-2: #f4f4f5;
       --surface-3: #e4e4e7;
       --surface-hover: #ebebee;
@@ -54,11 +56,12 @@
       --border-subtle: #f0f0f2;
       --border-focus: #71717a;
       --border-accent: #d4d4d8;
-      --text: #09090b;
-      --text-main: #09090b;
+      --highlight-top: none;
+      --text: #111113;
+      --text-main: #111113;
       --text-muted: #71717a;
       --text-secondary: #52525b;
-      --accent: #09090b;
+      --accent: #111113;
       --accent-hover: #27272a;
       --accent-glow: transparent;
       --danger: #dc2626;
@@ -71,8 +74,8 @@
       --warning: #d97706;
       --warning-bg: #fffbeb;
       --warning-border: #fcd34d;
-      --shadow: none;
-      --shadow-sm: none;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -101,6 +104,10 @@
       background: var(--border-focus);
     }
 
+    html {
+      background: var(--bg);
+    }
+
     body {
       font-family: var(--font-sans);
       background: var(--bg);
@@ -109,16 +116,38 @@
       display: flex;
       flex-direction: column;
       user-select: none;
-      transition: background var(--transition), color var(--transition);
+      transition: background-color var(--transition), color var(--transition);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    .nav-tab:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Screen-reader only semantic utility (keeps text accessible while canvas animates) */
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
     }
 
     /* SVG icon helpers - consistent 1.5 stroke with currentColor */
     svg {
       stroke: currentColor;
       fill: none;
-      stroke-width: 1.75;
+      stroke-width: 1.5;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -131,19 +160,193 @@
       vertical-align: middle;
       stroke: currentColor;
       fill: none;
-      stroke-width: 1.75;
+      stroke-width: 1.5;
       stroke-linecap: round;
       stroke-linejoin: round;
       flex-shrink: 0;
     }
 
-    .icon { width: 15px; height: 15px; }
+    .icon { width: 16px; height: 16px; }
     .icon-lg { width: 18px; height: 18px; }
-    .icon-sm { width: 13px; height: 13px; }
+    .icon-sm { width: 14px; height: 14px; }
+
+    /* ============================================================
+       1. APPLICATION STARTUP SPLASH SEQUENCE
+       ============================================================ */
+    .splash-pending .app-chrome,
+    .splash-pending #viewsViewport,
+    .splash-pending .watermark-footer {
+      opacity: 0;
+    }
+
+    .splash-skipped #startupSplash {
+      display: none !important;
+    }
+
+    .startup-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0a0a0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: all;
+      will-change: opacity, transform, filter;
+    }
+
+    .splash-inner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 32px;
+      transform: scale(0.96);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: splashCardEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes splashCardEnter {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .splash-emblem-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .splash-glow {
+      position: absolute;
+      inset: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 244, 245, 0.12) 0%, rgba(244, 244, 245, 0.03) 45%, transparent 72%);
+      opacity: 0;
+      transform: scale(0.75);
+      will-change: opacity, transform;
+      animation: splashGlowPulse 1050ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+      pointer-events: none;
+    }
+
+    @keyframes splashGlowPulse {
+      0% { opacity: 0; transform: scale(0.75); }
+      45% { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 0.35; transform: scale(1); }
+    }
+
+    .splash-shield-svg {
+      width: 64px;
+      height: 64px;
+      position: relative;
+      z-index: 1;
+      color: #f4f4f5;
+    }
+
+    .splash-shield-outline {
+      stroke-dasharray: 84;
+      stroke-dashoffset: 84;
+      stroke-width: 1.5;
+      animation: splashDrawOutline 560ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards;
+    }
+
+    .splash-shield-check {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      stroke-width: 1.75;
+      animation: splashDrawCheck 300ms cubic-bezier(0.22, 1, 0.36, 1) 520ms forwards;
+    }
+
+    @keyframes splashDrawOutline {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes splashDrawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .splash-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f4f4f5;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .splash-brand-row .version-tag {
+      background: #161616;
+      border-color: #262626;
+      color: #a1a1aa;
+    }
+
+    .splash-telemetry {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: #71717a;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: var(--radius-xs);
+      background: #111111;
+      border: 1px solid #262626;
+      letter-spacing: 0.04em;
+      min-width: 240px;
+      justify-content: center;
+      transition: color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+
+    .splash-telemetry.active {
+      color: #f4f4f5;
+      border-color: #3f3f46;
+    }
+
+    .splash-telemetry-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      background: #71717a;
+      transition: background-color 180ms var(--ease-out);
+    }
+
+    .splash-telemetry.active .splash-telemetry-dot {
+      background: #10b981;
+    }
+
+    .startup-splash.is-exiting {
+      animation: splashExit 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    @keyframes splashExit {
+      from {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0px);
+      }
+      to {
+        opacity: 0;
+        transform: scale(1.02);
+        filter: blur(4px);
+      }
+    }
 
     /* App Header */
     header {
-      background: var(--surface);
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
       padding: 12px 24px;
       display: flex;
@@ -165,7 +368,7 @@
       width: 32px;
       height: 32px;
       border-radius: var(--radius-sm);
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       padding: 4px;
     }
@@ -173,7 +376,7 @@
     .brand-title {
       font-size: 16px;
       font-weight: 600;
-      letter-spacing: -0.2px;
+      letter-spacing: 0;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -184,9 +387,9 @@
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 500;
-      padding: 1px 6px;
+      padding: 2px 6px;
       border-radius: var(--radius-xs);
-      background: var(--surface-2);
+      background: var(--surface);
       color: var(--text-muted);
       border: 1px solid var(--border);
     }
@@ -195,27 +398,28 @@
       font-size: 12px;
       color: var(--text-muted);
       font-weight: 400;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .status-badge {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
+      gap: 8px;
+      padding: 4px 12px;
       border-radius: var(--radius-xs);
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text-secondary);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 500;
+      font-variant-numeric: tabular-nums;
     }
 
     .status-badge.scanning {
@@ -242,7 +446,7 @@
     }
 
     .icon-btn {
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text-secondary);
       width: 32px;
@@ -252,18 +456,22 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background var(--transition), border-color var(--transition), color var(--transition);
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
     }
 
     .icon-btn:hover {
-      background: var(--surface-3);
+      background: var(--surface-2);
       border-color: var(--border-focus);
       color: var(--text);
     }
 
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
     /* Navigation Bar */
     nav {
-      background: var(--surface);
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
       padding: 0 24px;
       display: flex;
@@ -271,7 +479,7 @@
     }
 
     .nav-tab {
-      padding: 10px 14px;
+      padding: 10px 16px;
       font-size: 13px;
       font-weight: 500;
       color: var(--text-muted);
@@ -279,7 +487,7 @@
       border: 1px solid transparent;
       border-bottom: none;
       border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-      transition: background var(--transition), color var(--transition), border-color var(--transition);
+      transition: background-color var(--transition), color var(--transition), border-color var(--transition);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -288,21 +496,23 @@
 
     .nav-tab:hover {
       color: var(--text);
-      background: var(--surface-2);
+      background: var(--surface);
     }
 
     .nav-tab.active {
       color: var(--text);
-      background: var(--surface-2);
+      background: var(--surface);
       border-color: var(--border);
+      box-shadow: var(--highlight-top);
     }
 
     .nav-badge {
       font-family: var(--font-mono);
       font-size: 11px;
-      padding: 1px 6px;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
       border-radius: var(--radius-xs);
-      background: var(--surface-3);
+      background: var(--surface-2);
       color: var(--text-secondary);
       border: 1px solid var(--border);
     }
@@ -313,21 +523,45 @@
       border-color: var(--border-focus);
     }
 
-    /* Main Container */
+    /* Main Container & Directional Motion-Blur Stage */
     main {
       flex: 1;
       padding: 24px;
       max-width: 1240px;
       margin: 0 auto;
       width: 100%;
+      overflow-x: hidden;
+    }
+
+    .views-stage {
+      position: relative;
+      width: 100%;
     }
 
     .tab-content {
       display: none;
+      will-change: transform, opacity, filter;
     }
 
     .tab-content.active {
       display: block;
+    }
+
+    .tab-content.is-leaving {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .tab-content.is-entering {
+      display: block;
+      position: relative;
+      z-index: 2;
     }
 
     /* Card Panels */
@@ -337,6 +571,7 @@
       border-radius: var(--radius);
       padding: 24px;
       margin-bottom: 24px;
+      box-shadow: var(--shadow), var(--highlight-top);
     }
 
     .panel-header {
@@ -378,7 +613,7 @@
       border-radius: var(--radius-sm);
       padding: 12px 16px;
       cursor: pointer;
-      transition: background var(--transition), border-color var(--transition);
+      transition: background-color var(--transition), border-color var(--transition), transform var(--transition);
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -390,9 +625,14 @@
       border-color: var(--border-focus);
     }
 
+    .shortcut-card:active {
+      transform: scale(0.99);
+    }
+
     .shortcut-card.highlight {
-      border-color: var(--border-focus);
-      background: var(--surface-3);
+      border-color: var(--border-accent);
+      background: var(--surface-2);
+      box-shadow: var(--highlight-top);
     }
 
     .shortcut-label {
@@ -458,13 +698,13 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: background var(--transition), border-color var(--transition), color var(--transition);
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
       border: 1px solid transparent;
       outline: none;
       white-space: nowrap;
     }
 
-    .btn:active { opacity: 0.9; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary {
@@ -482,6 +722,7 @@
       background: var(--surface-2);
       color: var(--text);
       border-color: var(--border);
+      box-shadow: var(--highlight-top);
     }
 
     .btn-secondary:hover:not(:disabled) {
@@ -501,7 +742,7 @@
     }
 
     .btn-sm {
-      padding: 4px 8px;
+      padding: 4px 12px;
       font-size: 12px;
       border-radius: var(--radius-xs);
     }
@@ -525,17 +766,18 @@
     }
 
     .stat-label {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
     }
 
     .stat-value {
-      font-size: 22px;
-      font-weight: 600;
+      font-size: 24px;
+      font-weight: 500;
       color: var(--text);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
+      line-height: 1.2;
     }
 
     .stat-value.threat {
@@ -562,9 +804,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .active-scan-path {
@@ -573,7 +816,7 @@
       color: var(--text);
       word-break: break-all;
       line-height: 1.4;
-      min-height: 18px;
+      min-height: 20px;
     }
 
     .history-toggle-btn {
@@ -586,7 +829,7 @@
       align-items: center;
       justify-content: center;
       color: var(--text-muted);
-      transition: all var(--transition);
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition);
     }
 
     .history-toggle-btn:hover {
@@ -596,7 +839,7 @@
     }
 
     .history-toggle-btn svg {
-      transition: transform 0.15s ease;
+      transition: transform 150ms var(--ease-out);
     }
 
     .scanned-files-panel {
@@ -614,9 +857,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .scanned-files-list {
@@ -656,8 +900,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
+      gap: 8px;
+      font-size: 12px;
     }
 
     .scanned-files-empty svg {
@@ -672,7 +916,7 @@
       background: var(--surface-3);
       border-radius: var(--radius-xs);
       overflow: hidden;
-      margin-top: 6px;
+      margin-top: 8px;
       position: relative;
     }
 
@@ -680,7 +924,7 @@
       height: 100%;
       background: var(--text);
       width: 0%;
-      transition: width 0.15s ease;
+      transition: width 150ms var(--ease-out);
     }
 
     .progress-bar-fill.scanning {
@@ -729,16 +973,14 @@
     }
 
     .threat-pill {
-      font-size: 10px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 500;
       font-family: var(--font-mono);
-      padding: 2px 6px;
+      padding: 2px 8px;
       border-radius: var(--radius-xs);
       background: transparent;
-      border: 1px solid var(--danger);
+      border: 1px solid var(--danger-border);
       color: var(--danger);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
     .threat-path {
@@ -782,8 +1024,12 @@
       border-color: var(--border-focus);
     }
 
+    .vault-list-container {
+      position: relative;
+    }
+
     .vault-item {
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 16px;
@@ -791,11 +1037,16 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      transition: border-color var(--transition);
+      transition: border-color var(--transition), background-color var(--transition);
     }
 
     .vault-item:hover {
       border-color: var(--border-focus);
+      background: var(--surface-2);
+    }
+
+    .vault-item:last-child {
+      margin-bottom: 0;
     }
 
     .vault-item-header {
@@ -857,8 +1108,8 @@
       font-size: 14px;
       font-weight: 600;
       color: var(--text);
-      margin-bottom: 6px;
-      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+      letter-spacing: 0;
     }
 
     .empty-state p {
@@ -874,6 +1125,177 @@
       gap: 8px;
       align-items: center;
       justify-content: center;
+    }
+
+    .vault-empty-fade {
+      opacity: 0;
+      animation: vaultEmptyFadeIn 200ms var(--ease-out) forwards;
+    }
+
+    @keyframes vaultEmptyFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Vault Telemetry Hero Heading & Particle FX Controls */
+    .vault-telemetry-hero {
+      position: relative;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+
+    .vault-hero-stage {
+      position: relative;
+      min-height: 28px;
+      min-width: 220px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .vault-hero-heading {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .vault-hero-heading.is-threat {
+      color: var(--danger);
+    }
+
+    .vault-hero-heading.is-clear {
+      color: var(--text);
+    }
+
+    .vault-fx-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .preset-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+    }
+
+    .preset-btn:hover {
+      color: var(--text);
+    }
+
+    .preset-btn[aria-pressed="true"] {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--border-accent);
+    }
+
+    .vault-fx-drawer {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .vault-fx-drawer.open {
+      display: flex;
+    }
+
+    .fx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .fx-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fx-field label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fx-field input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .fx-field input[type="text"],
+    .fx-field select {
+      padding: 6px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .fx-drawer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .fx-checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .fx-checkbox-label input {
+      accent-color: var(--accent);
+      cursor: pointer;
     }
 
     /* Process Table & Sticky Header */
@@ -935,10 +1357,10 @@
     tr:last-child td { border-bottom: none; }
     tbody tr {
       cursor: pointer;
-      transition: background var(--transition);
+      transition: background-color var(--transition);
     }
 
-    tbody tr:hover { background: var(--surface-3); }
+    tbody tr:hover { background: var(--surface-2); }
 
     tr.selected-task-row {
       background: var(--surface-3) !important;
@@ -951,7 +1373,7 @@
     }
 
     tr.trojan-row:hover {
-      background: rgba(239, 68, 68, 0.16) !important;
+      background: rgba(239, 68, 68, 0.14) !important;
     }
 
     .task-inspector-card {
@@ -995,7 +1417,7 @@
     }
 
     .inspector-detail-row label {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
     }
@@ -1020,6 +1442,7 @@
       font-size: 12px;
       color: var(--text-muted);
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       flex-wrap: wrap;
     }
 
@@ -1044,14 +1467,12 @@
     .badge-trojan {
       font-family: var(--font-mono);
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 2px 6px;
       border-radius: var(--radius-xs);
       background: transparent;
-      border: 1px solid var(--danger);
+      border: 1px solid var(--danger-border);
       color: var(--danger);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
     .badge-clean {
@@ -1076,6 +1497,7 @@
       border-radius: var(--radius-xs);
       font-weight: 500;
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
     }
 
     .live-dot {
@@ -1110,11 +1532,9 @@
     }
 
     .sig-category {
-      font-size: 10px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 500;
       color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
       font-family: var(--font-mono);
     }
 
@@ -1129,7 +1549,7 @@
       position: fixed;
       bottom: 24px;
       right: 24px;
-      padding: 10px 16px;
+      padding: 12px 16px;
       border-radius: var(--radius-sm);
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -1140,6 +1560,7 @@
       display: none;
       align-items: center;
       gap: 8px;
+      box-shadow: var(--highlight-top);
     }
 
     .toast-success {
@@ -1170,7 +1591,7 @@
     th.sortable::after {
       content: "";
       position: absolute;
-      right: 6px;
+      right: 8px;
       top: 50%;
       transform: translateY(-50%);
       width: 0;
@@ -1196,9 +1617,9 @@
     /* Watermark footer */
     .watermark-footer {
       margin-top: auto;
-      padding: 14px 24px;
+      padding: 16px 24px;
       border-top: 1px solid var(--border);
-      background: var(--surface);
+      background: var(--bg);
       display: flex;
       flex-direction: row;
       justify-content: center;
@@ -1221,13 +1642,12 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(10, 10, 10, 0.78);
       z-index: 1050;
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      backdrop-filter: blur(2px);
     }
 
     [data-theme="light"] .modal-backdrop {
@@ -1244,7 +1664,8 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
-      animation: modalIn 0.15s ease-out;
+      box-shadow: var(--highlight-top);
+      animation: modalIn 160ms var(--ease-out);
     }
 
     @keyframes modalIn {
@@ -1307,14 +1728,60 @@
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 500;
-      padding: 1px 5px;
+      padding: 2px 6px;
       border-radius: var(--radius-xs);
-      background: var(--surface-3);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       line-height: 1.2;
+    }
+
+    /* Accessibility: Respect OS reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 120ms !important;
+      }
+      .splash-inner {
+        opacity: 1;
+        transform: none;
+        animation: none !important;
+      }
+      .splash-glow {
+        animation: none !important;
+        opacity: 0.25;
+        transform: none;
+      }
+      .splash-shield-outline,
+      .splash-shield-check {
+        stroke-dashoffset: 0 !important;
+        animation: none !important;
+      }
+      .startup-splash.is-exiting {
+        animation: splashFadeReduced 120ms ease-out forwards !important;
+      }
+      .progress-bar-fill.scanning {
+        animation: none !important;
+        width: 100%;
+        opacity: 0.7;
+      }
+      .modal-card {
+        animation: none !important;
+      }
+      .vault-empty-fade {
+        animation: vaultEmptyReduced 120ms ease-out forwards !important;
+      }
+    }
+
+    @keyframes splashFadeReduced {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    @keyframes vaultEmptyReduced {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     @media (max-width: 768px) {
@@ -1328,11 +1795,62 @@
       .search-input { min-width: 0; width: 100%; }
       .watermark-footer { padding: 12px 16px; font-size: 10px; }
     }
+
+    @media (max-width: 480px) {
+      header, nav, main { padding-left: 12px; padding-right: 12px; }
+      .panel { padding: 16px; }
+      .path-input-wrapper { min-width: 0; width: 100%; }
+      .shortcuts-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .signature-grid { grid-template-columns: 1fr; }
+      .vault-hero-stage { min-width: 0; width: 100%; }
+      .vault-hero-heading { font-size: 14px; }
+      .header-actions { gap: 4px; }
+      .status-badge { padding: 4px 8px; font-size: 10px; }
+    }
   </style>
+  <script>
+    // Synchronously decide cold-session splash before first paint to prevent workspace flicker
+    (function () {
+      try {
+        var navEntries = performance.getEntriesByType ? performance.getEntriesByType("navigation") : [];
+        var navType = navEntries.length > 0 ? navEntries[0].type : "navigate";
+        var played = sessionStorage.getItem("sentinel_splash_played") === "1";
+        if (!played && navType !== "reload") {
+          document.documentElement.classList.add("splash-pending");
+        } else {
+          document.documentElement.classList.add("splash-skipped");
+        }
+      } catch (_) {
+        document.documentElement.classList.add("splash-skipped");
+      }
+    })();
+  </script>
 </head>
 <body>
-  <!-- Top App Header -->
-  <header>
+  <!-- Application Startup Splash Sequence (cold launch only) -->
+  <div id="startupSplash" class="startup-splash" role="status" aria-live="polite" aria-label="Initializing Sentinel AV">
+    <div class="splash-inner">
+      <div class="splash-emblem-wrap">
+        <div class="splash-glow" aria-hidden="true"></div>
+        <svg class="splash-shield-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="splash-shield-outline" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <polyline class="splash-shield-check" points="8.5 12.2 10.9 14.6 15.8 9.6" />
+        </svg>
+      </div>
+      <div class="splash-brand-row">
+        <span>Sentinel AV</span>
+        <span class="version-tag">[v0.1.1]</span>
+      </div>
+      <div class="splash-telemetry" id="splashTelemetry">
+        <span class="splash-telemetry-dot" aria-hidden="true"></span>
+        <span id="splashTelemetryText">INITIALIZING YARA-X ENGINE...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top App Header (static chrome) -->
+  <header class="app-chrome">
     <div class="brand-section">
       <img src="logo.png" alt="Sentinel AV Logo" class="brand-logo" onerror="this.style.display='none'" />
       <div>
@@ -1340,7 +1858,7 @@
           Sentinel AV
           <span class="version-tag">[v0.1.0]</span>
         </div>
-        <div class="brand-subtitle">High-performance antivirus engine</div>
+        <div class="brand-subtitle">Local YARA-X threat scanner &amp; quarantine utility</div>
       </div>
     </div>
     <div class="header-actions">
@@ -1364,30 +1882,30 @@
     </div>
   </header>
 
-  <!-- Navigation Tabs -->
-  <nav role="tablist">
-    <div class="nav-tab active" id="tabNavScanner" onclick="switchTab('scanner')" role="tab" title="Threat Scanner (Ctrl+1)">
+  <!-- Navigation Tabs (static chrome) -->
+  <nav class="app-chrome" role="tablist">
+    <div class="nav-tab active" id="tabNavScanner" onclick="switchTab('scanner')" role="tab" tabindex="0" title="Threat Scanner (Ctrl+1)">
       <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       Threat Scanner
       <span class="keycap">^1</span>
     </div>
-    <div class="nav-tab" id="tabNavVault" onclick="switchTab('vault')" role="tab" title="Quarantine Vault (Ctrl+2)">
+    <div class="nav-tab" id="tabNavVault" onclick="switchTab('vault')" role="tab" tabindex="0" title="Quarantine Vault (Ctrl+2)">
       <svg class="icon" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
       Quarantine Vault
       <span class="nav-badge" id="vaultBadgeCount">0</span>
       <span class="keycap">^2</span>
     </div>
-    <div class="nav-tab" id="tabNavProcesses" onclick="switchTab('processes')" role="tab" title="Process Monitor (Ctrl+3)">
+    <div class="nav-tab" id="tabNavProcesses" onclick="switchTab('processes')" role="tab" tabindex="0" title="Process Monitor (Ctrl+3)">
       <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       Process Monitor
       <span class="keycap">^3</span>
     </div>
-    <div class="nav-tab" id="tabNavSignatures" onclick="switchTab('signatures')" role="tab" title="Signatures (Ctrl+4)">
+    <div class="nav-tab" id="tabNavSignatures" onclick="switchTab('signatures')" role="tab" tabindex="0" title="Signatures (Ctrl+4)">
       <svg class="icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
       Signatures
       <span class="keycap">^4</span>
     </div>
-    <div class="nav-tab" id="tabNavLogs" onclick="switchTab('logs')" role="tab" title="Scan Logs (Ctrl+5)">
+    <div class="nav-tab" id="tabNavLogs" onclick="switchTab('logs')" role="tab" tabindex="0" title="Scan Logs (Ctrl+5)">
       <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       Scan Logs
       <span class="keycap">^5</span>
@@ -1395,7 +1913,8 @@
   </nav>
 
   <!-- Main View -->
-  <main>
+  <main id="viewsViewport">
+    <div class="views-stage" id="viewsStage">
     <!-- TAB 1: THREAT SCANNER -->
     <div id="tabScanner" class="tab-content active">
       <section class="panel">
@@ -1403,7 +1922,7 @@
           <div>
             <h2 class="panel-title">
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              On-demand file & folder scanner
+              On-demand file &amp; folder scanner
             </h2>
             <p class="panel-subtitle">Select a target folder or choose a quick location to scan with compiled YARA rules</p>
           </div>
@@ -1448,7 +1967,7 @@
               type="text"
               id="targetInput"
               class="path-input"
-              placeholder="Select shortcut above or click Browse to choose a folder"
+              placeholder="Select shortcut above or click Browse"
               aria-label="Target directory to scan"
             />
           </div>
@@ -1458,7 +1977,7 @@
           </button>
           <button class="btn btn-primary" id="startScanBtn" onclick="startScan()">
             <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span id="startScanBtnText">Start Scan</span>
+            <span id="startScanBtnText">Start scan</span>
           </button>
         </div>
 
@@ -1493,7 +2012,7 @@
             </div>
             <span id="activeScanCounter">Ready to scan</span>
           </div>
-          <div class="active-scan-path" id="activeScanPath">Select a folder and click Start Scan to begin analysis.</div>
+          <div class="active-scan-path" id="activeScanPath">Select a folder and click Start scan to begin analysis</div>
           <div class="progress-bar-container">
             <div class="progress-bar-fill" id="scanProgressBar"></div>
           </div>
@@ -1506,7 +2025,7 @@
             <div class="scanned-files-list" id="scannedFilesList">
               <div class="scanned-files-empty">
                 <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <span>No files scanned yet. Click Start Scan to begin real-time analysis.</span>
+                <span>No files scanned yet. Click Start scan to begin real-time analysis</span>
               </div>
             </div>
           </div>
@@ -1516,7 +2035,7 @@
         <div class="findings-section" id="findingsSection">
           <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--danger); display: flex; align-items: center; gap: 8px; font-family: var(--font-mono);">
             <svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            Threats detected & quarantined:
+            Threats detected &amp; quarantined
           </h3>
           <div id="findingsList"></div>
         </div>
@@ -1532,17 +2051,100 @@
               <svg class="icon" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
               Quarantine vault
             </h2>
-            <p class="panel-subtitle">Isolated threats neutralized via XOR byte masking. Safe to review, restore, or delete.</p>
+            <p class="panel-subtitle">Isolated threats encrypted with AES-256-GCM. Safe to review, restore, or purge</p>
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-secondary btn-sm" id="restoreAllVaultBtn" onclick="restoreAllThreats()">
               <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
               Restore all
             </button>
-            <button class="btn btn-secondary btn-sm" onclick="loadVault()">
+            <button class="btn btn-danger btn-sm" id="deleteAllVaultBtn" onclick="deleteAllThreats()">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>
+              Delete all
+            </button>
+            <button class="btn btn-secondary btn-sm" id="refreshVaultBtn" onclick="loadVault()">
               <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-1.19"/></svg>
               Refresh vault
             </button>
+          </div>
+        </div>
+
+        <!-- Reversible Particle Disintegration Telemetry Heading & Presets -->
+        <div class="vault-telemetry-hero" id="vaultTelemetryHero">
+          <div class="vault-hero-stage" id="vaultHeroStage">
+            <h3 class="vault-hero-heading is-clear" id="vaultHeroHeading" aria-live="polite">VAULT CLEAR — 0 THREATS</h3>
+          </div>
+          <div class="vault-fx-controls">
+            <div class="preset-group" role="group" aria-label="Disintegration preset profiles">
+              <button type="button" class="preset-btn" id="presetBtnDust" data-preset="dust" aria-pressed="true" onclick="setDisintegrationPreset('dust')">Dust</button>
+              <button type="button" class="preset-btn" id="presetBtnGravel" data-preset="gravel" aria-pressed="false" onclick="setDisintegrationPreset('gravel')">Gravel</button>
+              <button type="button" class="preset-btn" id="presetBtnGale" data-preset="gale" aria-pressed="false" onclick="setDisintegrationPreset('gale')">Gale</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="vaultFxPlayMotionBtn" onclick="playReducedMotionPreview()" style="display: none;">
+              <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Play motion
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="vaultFxPauseBtn" onclick="toggleDisintegrationPause()" style="display: none;">
+              Pause
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="vaultFxDrawerToggleBtn" aria-expanded="false" aria-controls="vaultFxDrawer" onclick="toggleVaultFxDrawer()">
+              <svg class="icon-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              FX config
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Dev-Tuning Drawer for DisintegrationConfig -->
+        <div class="vault-fx-drawer" id="vaultFxDrawer" aria-label="Particle disintegration configuration">
+          <div class="fx-grid">
+            <div class="fx-field">
+              <label for="fxTextInput">
+                <span>Telemetry text</span>
+              </label>
+              <input type="text" id="fxTextInput" value="THREAT NEUTRALIZED" oninput="updateFxConfigFromInputs()" />
+            </div>
+            <div class="fx-field">
+              <label for="fxGrainInput">
+                <span>Grain size</span>
+                <span id="fxGrainValue">2 px</span>
+              </label>
+              <input type="range" id="fxGrainInput" min="1" max="6" step="1" value="2" oninput="updateFxConfigFromInputs()" />
+            </div>
+            <div class="fx-field">
+              <label for="fxWindInput">
+                <span>Wind force</span>
+                <span id="fxWindValue">1.2</span>
+              </label>
+              <input type="range" id="fxWindInput" min="0" max="3" step="0.1" value="1.2" oninput="updateFxConfigFromInputs()" />
+            </div>
+            <div class="fx-field">
+              <label for="fxSweepSelect">
+                <span>Sweep direction</span>
+              </label>
+              <select id="fxSweepSelect" onchange="updateFxConfigFromInputs()">
+                <option value="from-left" selected>from-left</option>
+                <option value="from-right">from-right</option>
+                <option value="random">random</option>
+              </select>
+            </div>
+            <div class="fx-field">
+              <label for="fxDurationInput">
+                <span>Dissolve time</span>
+                <span id="fxDurationValue">1.4 s</span>
+              </label>
+              <input type="range" id="fxDurationInput" min="0.5" max="6.0" step="0.1" value="1.4" oninput="updateFxConfigFromInputs()" />
+            </div>
+          </div>
+          <div class="fx-drawer-footer">
+            <label class="fx-checkbox-label">
+              <input type="checkbox" id="fxLoopCheckbox" onchange="updateFxConfigFromInputs()" />
+              <span>Loop preview</span>
+            </label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="fxPreviewBtn" onclick="previewVaultHeroTransition()">
+                Preview dissolve → reform
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1551,15 +2153,15 @@
             type="text"
             id="vaultSearchInput"
             class="search-input"
-            placeholder="Search by file name or rule..."
+            placeholder="Search by file name or rule"
             oninput="filterVault()"
           />
-          <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted);" id="vaultStatusText">
+          <span style="font-size: 11px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-muted);" id="vaultStatusText">
             0 items in quarantine
           </span>
         </div>
 
-        <div id="vaultListContainer"></div>
+        <div id="vaultListContainer" class="vault-list-container"></div>
       </section>
     </div>
 
@@ -1575,7 +2177,7 @@
                 <span class="live-dot"></span> [1.2s AUTO-REFRESH]
               </span>
             </h2>
-            <p class="panel-subtitle">Continuous inspection of active system tasks, CPU/memory telemetry, and trojan patterns.</p>
+            <p class="panel-subtitle">Continuous inspection of active system tasks, CPU/memory telemetry, and trojan patterns</p>
           </div>
           <button class="btn btn-secondary btn-sm" id="refreshProcessesBtn" onclick="loadProcesses()">
             <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-1.19"/></svg>
@@ -1590,7 +2192,7 @@
               id="processSearchInput"
               class="search-input"
               style="width: 100%; padding-right: 32px;"
-              placeholder="Search process name, PID, or path..."
+              placeholder="Search process name, PID, or path"
               oninput="filterProcesses()"
             />
             <button
@@ -1612,8 +2214,8 @@
               <option value="ram-asc">Memory: Low → High</option>
             </select>
           </div>
-          <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted);" id="processStatusText">
-            Monitoring active tasks...
+          <span style="font-size: 11px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-muted);" id="processStatusText">
+            Monitoring active tasks
           </span>
         </div>
 
@@ -1637,7 +2239,7 @@
                       <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                     </div>
                     <h3>Loading process telemetry</h3>
-                    <p>Enumerating active operating system tasks, thread telemetry, and security signatures...</p>
+                    <p>Enumerating active operating system tasks, thread telemetry, and security signatures</p>
                   </div>
                 </td>
               </tr>
@@ -1660,7 +2262,7 @@
                 <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               </div>
               <h3 style="font-size: 13px; margin-bottom: 4px;">No process selected</h3>
-              <p style="margin-bottom: 0; font-size: 11px;">Select any running process from the table above to inspect its disk location, command arguments, and security actions.</p>
+              <p style="margin-bottom: 0; font-size: 11px;">Select any running process above to inspect its disk location, command arguments, and actions</p>
             </div>
           </div>
         </div>
@@ -1676,7 +2278,7 @@
               <svg class="icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
               Built-in threat signature database
             </h2>
-            <p class="panel-subtitle">Compiled YARA-X rules actively protecting files during scans.</p>
+            <p class="panel-subtitle">Compiled YARA-X rules actively protecting files during scans</p>
           </div>
         </div>
         <div class="signature-grid" id="signatureGrid"></div>
@@ -1690,9 +2292,9 @@
           <div>
             <h2 class="panel-title">
               <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              Scan history & audit logs
+              Scan history &amp; audit logs
             </h2>
-            <p class="panel-subtitle">Historical audit trail of completed directory scans and neutralization events.</p>
+            <p class="panel-subtitle">Historical audit trail of completed directory scans and neutralization events</p>
           </div>
           <div style="display: flex; gap: 8px;">
             <button class="btn btn-secondary btn-sm" onclick="clearCleanScanLogs()">
@@ -1707,6 +2309,7 @@
         </div>
         <div id="logsListContainer"></div>
       </section>
+    </div>
     </div>
   </main>
 
@@ -1747,6 +2350,10 @@
     const getInvoke = () => window.__TAURI__?.core?.invoke || window.__TAURI__?.invoke || null;
     const getListen = () => window.__TAURI__?.event?.listen || null;
 
+    const TAB_ORDER = ["scanner", "vault", "processes", "signatures", "logs"];
+    const prefersReducedMotion = () =>
+      Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
     let commonFolders = [];
     let allVaultItems = [];
     let allProcesses = [];
@@ -1756,9 +2363,94 @@
     let scanDurationTimer = null;
     let scannedFilesRecord = [];
     let scanHistoryOpen = false;
+    // Tab transition & vault purge states
+    let currentTabId = "scanner";
+    let tabTransitionToken = 0;
+    let activeTabAnimations = [];
+    let isVaultPurging = false;
+    let vaultDisintegrationState = null;
     // Process sorting state
     let processSortColumn = 'cpu';
     let processSortDirection = 'desc';
+
+    // 1. Application Startup Splash Sequence (~1.25s, once per cold session)
+    function runStartupSplash() {
+      const splash = document.getElementById("startupSplash");
+      const telemetryEl = document.getElementById("splashTelemetry");
+      const telemetryTextEl = document.getElementById("splashTelemetryText");
+
+      if (!document.documentElement.classList.contains("splash-pending")) {
+        if (splash) splash.remove();
+        return;
+      }
+
+      try {
+        sessionStorage.setItem("sentinel_splash_played", "1");
+      } catch (_) {}
+
+      const reduced = prefersReducedMotion();
+
+      if (reduced) {
+        if (telemetryEl) telemetryEl.classList.add("active");
+        if (telemetryTextEl) telemetryTextEl.textContent = "SHIELD ACTIVE";
+        setTimeout(() => {
+          document.documentElement.classList.remove("splash-pending");
+          if (splash) {
+            splash.classList.add("is-exiting");
+            setTimeout(() => splash.remove(), 140);
+          }
+        }, 120);
+        return;
+      }
+
+      // Transition telemetry message once YARA-X shield stroke-draw completes
+      setTimeout(() => {
+        if (telemetryEl) telemetryEl.classList.add("active");
+        if (telemetryTextEl) telemetryTextEl.textContent = "SHIELD ACTIVE";
+      }, 640);
+
+      // Dissolve splash overlay and staggered-reveal main workspace
+      setTimeout(() => {
+        if (splash) splash.classList.add("is-exiting");
+        document.documentElement.classList.remove("splash-pending");
+        animateDashboardEntrance();
+      }, 940);
+
+      setTimeout(() => {
+        if (splash && splash.parentNode) splash.remove();
+      }, 1260);
+    }
+
+    function animateDashboardEntrance() {
+      if (prefersReducedMotion()) return;
+      const targets = [
+        document.querySelector("header.app-chrome"),
+        document.querySelector("nav.app-chrome"),
+        document.querySelector("#tabScanner .panel"),
+        ...Array.from(document.querySelectorAll("#tabScanner .stat-card")).slice(0, 4)
+      ].filter(Boolean);
+
+      targets.forEach((el, idx) => {
+        if (typeof el.animate !== "function") return;
+        const delay = idx === 0 ? 0 : idx === 1 ? 45 : idx === 2 ? 90 : 120 + (idx - 3) * 32;
+        const anim = el.animate(
+          [
+            { opacity: 0, transform: "translateY(6px)" },
+            { opacity: 1, transform: "translateY(0px)" }
+          ],
+          {
+            duration: 240,
+            delay,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            fill: "backwards"
+          }
+        );
+        anim.onfinish = () => {
+          el.style.opacity = "";
+          el.style.transform = "";
+        };
+      });
+    }
 
     function toggleScanHistory() {
       scanHistoryOpen = !scanHistoryOpen;
@@ -1783,7 +2475,7 @@
         list.innerHTML = `
           <div class="scanned-files-empty">
             <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>No files scanned yet. Click Start Scan to begin real-time analysis.</span>
+            <span>No files scanned yet. Click Start scan to begin real-time analysis</span>
           </div>`;
         return;
       }
@@ -1859,10 +2551,10 @@
       if (!slot) return;
       if (isFullscreen) {
         slot.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`;
-        if (btn) btn.title = "Exit Fullscreen (F11)";
+        if (btn) btn.title = "Exit fullscreen (F11)";
       } else {
         slot.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
-        if (btn) btn.title = "Toggle Fullscreen (F11)";
+        if (btn) btn.title = "Toggle fullscreen (F11)";
       }
     }
 
@@ -1870,7 +2562,7 @@
     let activeConfirmResolve = null;
 
     function showConfirmModal({
-      title = "Confirm Action",
+      title = "Confirm action",
       message = "Are you sure you want to proceed?",
       confirmText = "Confirm",
       cancelText = "Cancel",
@@ -1942,20 +2634,16 @@
     // Escape: Close modals, drawers, or unfocus inputs
     // F11: Toggle Fullscreen
     window.addEventListener("keydown", (e) => {
-      // Escape handler
       if (e.key === "Escape") {
-        // 1. Close confirm modal if open
         if (closeActiveConfirmModal()) {
           e.preventDefault();
           return;
         }
-        // 2. Close scanned files drawer if open
         if (scanHistoryOpen) {
           toggleScanHistory();
           e.preventDefault();
           return;
         }
-        // 3. Clear or blur active search/input element
         if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT")) {
           document.activeElement.blur();
           e.preventDefault();
@@ -1963,16 +2651,13 @@
         }
       }
 
-      // F11 Fullscreen
       if (e.key === "F11") {
         e.preventDefault();
         toggleFullscreenMode();
         return;
       }
 
-      // Check Ctrl or Meta (Cmd on macOS)
       if (e.ctrlKey || e.metaKey) {
-        // Ctrl+1 to Ctrl+5 for Tabs
         if (e.key === "1") {
           e.preventDefault();
           switchTab("scanner");
@@ -1989,7 +2674,6 @@
           e.preventDefault();
           switchTab("logs");
         } else if (e.key.toLowerCase() === "f") {
-          // Ctrl+F to focus the relevant search/input for the active tab
           e.preventDefault();
           const activeTab = document.querySelector(".tab-content.active");
           if (!activeTab) return;
@@ -2007,20 +2691,120 @@
       }
     });
 
-    // Tab Navigation
+    // 2. Directional Motion-Blur Page Transitions
+    function resetAllTabTransitionNodes() {
+      for (const anim of activeTabAnimations) {
+        try { anim.cancel(); } catch (_) {}
+      }
+      activeTabAnimations = [];
+      TAB_ORDER.forEach(t => {
+        const el = document.getElementById(`tab${capitalize(t)}`);
+        if (!el) return;
+        el.classList.remove("is-leaving", "is-entering", "active");
+        el.style.transform = "";
+        el.style.opacity = "";
+        el.style.filter = "";
+      });
+    }
+
     function switchTab(tabId) {
-      const tabs = ["scanner", "vault", "processes", "signatures", "logs"];
-      tabs.forEach(t => {
+      if (!TAB_ORDER.includes(tabId)) return;
+
+      // Update static nav tabs immediately
+      TAB_ORDER.forEach(t => {
         const navEl = document.getElementById(`tabNav${capitalize(t)}`);
-        const contentEl = document.getElementById(`tab${capitalize(t)}`);
-        if (t === tabId) {
-          navEl?.classList.add("active");
-          contentEl?.classList.add("active");
-        } else {
-          navEl?.classList.remove("active");
-          contentEl?.classList.remove("active");
+        const isTarget = t === tabId;
+        if (navEl) {
+          navEl.classList.toggle("active", isTarget);
+          navEl.setAttribute("aria-selected", isTarget ? "true" : "false");
         }
       });
+
+      if (tabId !== "vault") {
+        if (vaultDisintegrationState) cancelVaultDisintegration();
+        if (typeof cancelVaultHeroAnimation === "function") cancelVaultHeroAnimation(true);
+      }
+
+      if (tabId !== currentTabId) {
+        const oldIndex = TAB_ORDER.indexOf(currentTabId);
+        const newIndex = TAB_ORDER.indexOf(tabId);
+        const dir = newIndex > oldIndex ? 1 : -1;
+
+        const outEl = document.getElementById(`tab${capitalize(currentTabId)}`);
+        const inEl = document.getElementById(`tab${capitalize(tabId)}`);
+        currentTabId = tabId;
+
+        tabTransitionToken += 1;
+        const myToken = tabTransitionToken;
+
+        resetAllTabTransitionNodes();
+
+        if (prefersReducedMotion() || !outEl || !inEl || typeof inEl.animate !== "function") {
+          if (inEl) {
+            inEl.classList.add("active");
+            if (typeof inEl.animate === "function") {
+              const fade = inEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+                duration: 120,
+                easing: "ease-out",
+                fill: "forwards"
+              });
+              activeTabAnimations.push(fade);
+              fade.onfinish = () => {
+                if (myToken !== tabTransitionToken) return;
+                inEl.style.opacity = "";
+              };
+            }
+          }
+        } else {
+          outEl.classList.add("is-leaving");
+          inEl.classList.add("active", "is-entering");
+
+          // Outgoing view: ±18px X translation, opacity 1 -> 0, blur 0 -> 6px over 140ms
+          const outAnim = outEl.animate(
+            [
+              { transform: "translateX(0px)", opacity: 1, filter: "blur(0px)" },
+              { transform: `translateX(${dir * 18}px)`, opacity: 0, filter: "blur(6px)" }
+            ],
+            {
+              duration: 140,
+              easing: "cubic-bezier(0.4, 0, 1, 1)",
+              fill: "forwards"
+            }
+          );
+
+          // Incoming view: ∓18px -> 0, blur 6px -> 0px, opacity 0 -> 1 over 220ms
+          const inAnim = inEl.animate(
+            [
+              { transform: `translateX(${-dir * 18}px)`, opacity: 0, filter: "blur(6px)" },
+              { transform: "translateX(0px)", opacity: 1, filter: "blur(0px)" }
+            ],
+            {
+              duration: 220,
+              easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+              fill: "forwards"
+            }
+          );
+
+          activeTabAnimations.push(outAnim, inAnim);
+
+          outAnim.onfinish = () => {
+            if (myToken !== tabTransitionToken) return;
+            outEl.classList.remove("is-leaving");
+            outEl.style.transform = "";
+            outEl.style.opacity = "";
+            outEl.style.filter = "";
+          };
+
+          inAnim.onfinish = () => {
+            if (myToken !== tabTransitionToken) return;
+            inEl.classList.remove("is-entering");
+            inEl.style.transform = "";
+            inEl.style.opacity = "";
+            inEl.style.filter = "";
+            activeTabAnimations = [];
+          };
+        }
+      }
 
       // Manage auto-refresh for process monitor
       if (tabId === "processes") {
@@ -2030,7 +2814,7 @@
         stopProcessAutoRefresh();
       }
 
-      if (tabId === "vault") loadVault();
+      if (tabId === "vault" && !isVaultPurging) loadVault();
       if (tabId === "signatures") loadSignatures();
       if (tabId === "logs") loadScanLogs();
     }
@@ -2039,12 +2823,14 @@
       return s.charAt(0).toUpperCase() + s.slice(1);
     }
 
+    let toastHideTimer = null;
     function showToast(message, type = "info") {
       const toast = document.getElementById("toastBanner");
       toast.className = `toast-banner toast-${type}`;
       toast.textContent = message;
       toast.style.display = "flex";
-      setTimeout(() => {
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => {
         toast.style.display = "none";
       }, 4000);
     }
@@ -2111,7 +2897,7 @@
     async function browseFolder() {
       const invoke = getInvoke();
       if (!invoke) {
-        showToast("Folder browser requires native desktop app environment.", "info");
+        showToast("Folder browser requires native desktop app environment", "info");
         return;
       }
       try {
@@ -2128,7 +2914,7 @@
     async function startScan() {
       const target = document.getElementById("targetInput").value.trim();
       if (!target) {
-        showToast("Please specify or select a folder path to scan.", "error");
+        showToast("Select or enter a folder path to scan", "error");
         return;
       }
 
@@ -2161,7 +2947,7 @@
       statThreats.className = "stat-value clean";
 
       shieldBadge.className = "status-badge scanning";
-      shieldText.textContent = "Scanning…";
+      shieldText.textContent = "[SCANNING]";
       activeScanPath.textContent = `Analyzing: ${target}`;
       activeScanCounter.textContent = "0 files analyzed";
       progressBar.className = "progress-bar-fill scanning";
@@ -2193,11 +2979,11 @@
         setTimeout(() => {
           clearInterval(scanDurationTimer);
           scanBtn.disabled = false;
-          scanBtnText.textContent = "Start Scan";
+          scanBtnText.textContent = "Start scan";
           progressBar.className = "progress-bar-fill";
           shieldBadge.className = "status-badge";
-          shieldText.textContent = "Shield Active";
-          showToast("Tauri API not active in plain browser view.", "info");
+          shieldText.textContent = "[SHIELD: ACTIVE]";
+          showToast("Tauri API not active in browser preview", "info");
         }, 1200);
         return;
       }
@@ -2230,7 +3016,7 @@
         if (threats.length > 0) {
           statThreats.className = "stat-value threat";
           shieldBadge.className = "status-badge threat";
-          shieldText.textContent = `${threats.length} Threat(s) Neutralized`;
+          shieldText.textContent = `[${threats.length} THREAT${threats.length === 1 ? '' : 'S'} ISOLATED]`;
 
           findingsSection.style.display = "block";
           findingsList.innerHTML = threats.map(item => `
@@ -2247,12 +3033,12 @@
             </div>
           `).join("");
 
-          showToast(`Scan complete: ${threats.length} threat(s) neutralized and isolated in vault.`, "error");
+          showToast(`Scan complete: ${threats.length} threat(s) neutralized and isolated in vault`, "error");
         } else {
           statThreats.className = "stat-value clean";
           shieldBadge.className = "status-badge";
-          shieldText.textContent = "System Clean";
-          showToast(`Scan complete: Checked ${summary.files_scanned} files. No threats found!`, "success");
+          shieldText.textContent = "[SHIELD: ACTIVE]";
+          showToast(`Scan complete: ${summary.files_scanned} files checked, 0 threats found`, "success");
         }
 
         await loadVault();
@@ -2260,7 +3046,7 @@
         clearInterval(scanDurationTimer);
         console.error("Scan error:", err);
         shieldBadge.className = "status-badge threat";
-        shieldText.textContent = "Scan Error";
+        shieldText.textContent = "[SCAN ERROR]";
         activeScanPath.textContent = `Error: ${err}`;
         showToast(`Scan failed: ${err}`, "error");
       } finally {
@@ -2271,25 +3057,646 @@
         progressBar.className = "progress-bar-fill";
         progressBar.style.width = "100%";
         scanBtn.disabled = false;
-        scanBtnText.textContent = "Start Scan";
+        scanBtnText.textContent = "Start scan";
       }
     }
 
+    // =========================================================================
+    // DisintegrationConfig & Zero-Dependency Canvas 2D Particle Engine
+    // =========================================================================
+    const DISINTEGRATION_PRESETS = {
+      dust: {
+        grainSize: 2,
+        wind: 1.2,
+        sweepDirection: "from-left",
+        dissolveTime: 1.4,
+        gravity: -24,
+        turbulence: 28
+      },
+      gravel: {
+        grainSize: 4,
+        wind: 0.4,
+        sweepDirection: "from-left",
+        dissolveTime: 1.6,
+        gravity: 220,
+        turbulence: 14
+      },
+      gale: {
+        grainSize: 2,
+        wind: 2.8,
+        sweepDirection: "from-left",
+        dissolveTime: 0.7,
+        gravity: -8,
+        turbulence: 34
+      }
+    };
+
+    const DisintegrationConfig = {
+      preset: "dust",
+      text: "THREAT NEUTRALIZED",
+      grainSize: 2,
+      wind: 1.2,
+      sweepDirection: "from-left",
+      dissolveTime: 1.4,
+      gravity: -24,
+      turbulence: 28,
+      loopPreview: false,
+      getEffectiveGrainSize() {
+        const g = Math.max(1, Math.min(6, Math.round(Number(this.grainSize) || 2)));
+        return window.innerWidth <= 480 ? Math.max(2, g) : g;
+      },
+      getEffectiveDpr() {
+        return Math.min(window.devicePixelRatio || 1, 1.75);
+      }
+    };
+    window.DisintegrationConfig = DisintegrationConfig;
+
+    function createSeededRng(seed) {
+      let s = (seed >>> 0) || 0x6d2b79f5;
+      return function () {
+        s = (s + 0x6d2b79f5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function allocateParticleBuffer(count) {
+      return {
+        count,
+        homeX: new Float32Array(count),
+        homeY: new Float32Array(count),
+        startX: new Float32Array(count),
+        startY: new Float32Array(count),
+        x: new Float32Array(count),
+        y: new Float32Array(count),
+        vx: new Float32Array(count),
+        vy: new Float32Array(count),
+        releaseTime: new Float32Array(count),
+        r: new Uint8Array(count),
+        g: new Uint8Array(count),
+        b: new Uint8Array(count),
+        alpha: new Float32Array(count),
+        size: new Float32Array(count)
+      };
+    }
+
+    function releaseParticleBuffer(buf) {
+      if (!buf) return;
+      buf.homeX = null;
+      buf.homeY = null;
+      buf.startX = null;
+      buf.startY = null;
+      buf.x = null;
+      buf.y = null;
+      buf.vx = null;
+      buf.vy = null;
+      buf.releaseTime = null;
+      buf.r = null;
+      buf.g = null;
+      buf.b = null;
+      buf.alpha = null;
+      buf.size = null;
+    }
+
+    function computeReleaseTime(normX, cfg, rand) {
+      const sweepSpan = Math.max(0.15, cfg.dissolveTime * 0.55);
+      const jitter = (rand() - 0.5) * Math.min(0.18, sweepSpan * 0.25);
+      let base = normX;
+      if (cfg.sweepDirection === "from-right") {
+        base = 1 - normX;
+      } else if (cfg.sweepDirection === "random") {
+        base = rand();
+      }
+      return Math.max(0, Math.min(sweepSpan, base * sweepSpan + jitter));
+    }
+
+    async function waitForFontsReady() {
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (_) {}
+      }
+    }
+
+    let vaultHeroAnimState = null;
+    let isDisintegrationPaused = false;
+
+    function syncReducedMotionUi() {
+      const reduced = prefersReducedMotion();
+      const playBtn = document.getElementById("vaultFxPlayMotionBtn");
+      if (playBtn) {
+        playBtn.style.display = reduced ? "inline-flex" : "none";
+      }
+      syncPauseButtonVisibility();
+    }
+
+    function syncPauseButtonVisibility() {
+      const pauseBtn = document.getElementById("vaultFxPauseBtn");
+      if (!pauseBtn) return;
+      const isLong = DisintegrationConfig.dissolveTime > 5 || DisintegrationConfig.loopPreview;
+      const runningLong = Boolean(vaultHeroAnimState && (vaultHeroAnimState.isLong || vaultHeroAnimState.loop));
+      const show = isLong || runningLong;
+      pauseBtn.style.display = show ? "inline-flex" : "none";
+      pauseBtn.textContent = isDisintegrationPaused ? "Resume" : "Pause";
+      pauseBtn.setAttribute("aria-pressed", isDisintegrationPaused ? "true" : "false");
+    }
+
+    function toggleDisintegrationPause() {
+      isDisintegrationPaused = !isDisintegrationPaused;
+      syncPauseButtonVisibility();
+      if (!isDisintegrationPaused) {
+        if (vaultHeroAnimState && typeof vaultHeroAnimState.resume === "function") {
+          vaultHeroAnimState.resume();
+        }
+        if (vaultDisintegrationState && typeof vaultDisintegrationState.resume === "function") {
+          vaultDisintegrationState.resume();
+        }
+      }
+    }
+
+    function setDisintegrationPreset(presetName) {
+      const p = DISINTEGRATION_PRESETS[presetName];
+      if (!p) return;
+      DisintegrationConfig.preset = presetName;
+      DisintegrationConfig.grainSize = p.grainSize;
+      DisintegrationConfig.wind = p.wind;
+      DisintegrationConfig.sweepDirection = p.sweepDirection;
+      DisintegrationConfig.dissolveTime = p.dissolveTime;
+      DisintegrationConfig.gravity = p.gravity;
+      DisintegrationConfig.turbulence = p.turbulence;
+
+      document.querySelectorAll(".preset-btn[data-preset]").forEach(btn => {
+        btn.setAttribute("aria-pressed", btn.dataset.preset === presetName ? "true" : "false");
+      });
+
+      syncFxInputsFromConfig();
+      syncPauseButtonVisibility();
+    }
+
+    function syncFxInputsFromConfig() {
+      const textInput = document.getElementById("fxTextInput");
+      const grainInput = document.getElementById("fxGrainInput");
+      const windInput = document.getElementById("fxWindInput");
+      const sweepSelect = document.getElementById("fxSweepSelect");
+      const durInput = document.getElementById("fxDurationInput");
+      const loopBox = document.getElementById("fxLoopCheckbox");
+
+      if (textInput && document.activeElement !== textInput) textInput.value = DisintegrationConfig.text;
+      if (grainInput) grainInput.value = String(DisintegrationConfig.grainSize);
+      if (windInput) windInput.value = String(DisintegrationConfig.wind);
+      if (sweepSelect) sweepSelect.value = DisintegrationConfig.sweepDirection;
+      if (durInput) durInput.value = String(DisintegrationConfig.dissolveTime);
+      if (loopBox) loopBox.checked = Boolean(DisintegrationConfig.loopPreview);
+
+      syncFxReadouts();
+    }
+
+    function syncFxReadouts() {
+      const grainOut = document.getElementById("fxGrainValue");
+      const windOut = document.getElementById("fxWindValue");
+      const durOut = document.getElementById("fxDurationValue");
+      const effGrain = DisintegrationConfig.getEffectiveGrainSize();
+
+      if (grainOut) {
+        grainOut.textContent = effGrain !== DisintegrationConfig.grainSize
+          ? `${DisintegrationConfig.grainSize} px (clamped ${effGrain} px)`
+          : `${DisintegrationConfig.grainSize} px`;
+      }
+      if (windOut) windOut.textContent = Number(DisintegrationConfig.wind).toFixed(1);
+      if (durOut) durOut.textContent = `${Number(DisintegrationConfig.dissolveTime).toFixed(1)} s`;
+    }
+
+    function updateFxConfigFromInputs() {
+      const textInput = document.getElementById("fxTextInput");
+      const grainInput = document.getElementById("fxGrainInput");
+      const windInput = document.getElementById("fxWindInput");
+      const sweepSelect = document.getElementById("fxSweepSelect");
+      const durInput = document.getElementById("fxDurationInput");
+      const loopBox = document.getElementById("fxLoopCheckbox");
+
+      if (textInput) DisintegrationConfig.text = textInput.value.trim() || "THREAT NEUTRALIZED";
+      if (grainInput) DisintegrationConfig.grainSize = Math.max(1, Math.min(6, Number(grainInput.value) || 2));
+      if (windInput) DisintegrationConfig.wind = Math.max(0, Math.min(3, Number(windInput.value)));
+      if (sweepSelect) DisintegrationConfig.sweepDirection = sweepSelect.value;
+      if (durInput) DisintegrationConfig.dissolveTime = Math.max(0.5, Math.min(6.0, Number(durInput.value) || 1.4));
+      if (loopBox) DisintegrationConfig.loopPreview = Boolean(loopBox.checked);
+
+      syncFxReadouts();
+      syncPauseButtonVisibility();
+    }
+
+    function toggleVaultFxDrawer() {
+      const drawer = document.getElementById("vaultFxDrawer");
+      const btn = document.getElementById("vaultFxDrawerToggleBtn");
+      if (!drawer || !btn) return;
+      const open = !drawer.classList.contains("open");
+      drawer.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) syncFxInputsFromConfig();
+    }
+
+    function updateVaultHeroHeadingStatic(count) {
+      const heading = document.getElementById("vaultHeroHeading");
+      if (!heading) return;
+      if (count > 0) {
+        heading.textContent = `${count} THREAT${count === 1 ? "" : "S"} ISOLATED`;
+        heading.className = "vault-hero-heading is-threat";
+      } else {
+        heading.textContent = "VAULT CLEAR — 0 THREATS";
+        heading.className = "vault-hero-heading is-clear";
+      }
+    }
+
+    async function sampleTextToParticleBuffer(text, width, height, colorCss, fontSpec, cfg, seed) {
+      await waitForFontsReady();
+      const dpr = cfg.getEffectiveDpr();
+      const grain = cfg.getEffectiveGrainSize();
+      const cw = Math.max(1, Math.ceil(width * dpr));
+      const ch = Math.max(1, Math.ceil(height * dpr));
+
+      const offscreen = document.createElement("canvas");
+      offscreen.width = cw;
+      offscreen.height = ch;
+      const octx = offscreen.getContext("2d", { willReadFrequently: true });
+      octx.scale(dpr, dpr);
+      octx.font = fontSpec;
+      octx.fillStyle = colorCss;
+      octx.textBaseline = "middle";
+      octx.fillText(text, 0, height * 0.5, Math.max(40, width - 4));
+
+      const img = octx.getImageData(0, 0, cw, ch).data;
+      let stepPx = Math.max(1, Math.round(grain * dpr));
+      const pts = [];
+
+      for (let py = 0; py < ch; py += stepPx) {
+        for (let px = 0; px < cw; px += stepPx) {
+          const idx = (py * cw + px) * 4;
+          if (img[idx + 3] > 36) {
+            pts.push(px / dpr, py / dpr, img[idx], img[idx + 1], img[idx + 2], img[idx + 3] / 255);
+          }
+        }
+      }
+
+      const rawCount = pts.length / 6;
+      const maxParticles = 14800;
+      const keepStep = rawCount > maxParticles ? Math.ceil(rawCount / maxParticles) : 1;
+      const count = Math.ceil(rawCount / keepStep);
+      const buf = allocateParticleBuffer(count);
+      const rand = createSeededRng(seed);
+      const windDir = cfg.sweepDirection === "from-right" ? -1 : 1;
+
+      let out = 0;
+      for (let i = 0; i < rawCount && out < count; i += keepStep) {
+        const b = i * 6;
+        const hx = pts[b];
+        const hy = pts[b + 1];
+        const normX = Math.max(0, Math.min(1, hx / Math.max(1, width)));
+
+        buf.homeX[out] = hx;
+        buf.homeY[out] = hy;
+        buf.x[out] = hx;
+        buf.y[out] = hy;
+        buf.startX[out] = hx + windDir * (35 + rand() * 80) * Math.max(0.35, cfg.wind);
+        buf.startY[out] = hy + (rand() - 0.5) * 32 - (cfg.gravity < 0 ? 18 : -16);
+        buf.vx[out] = windDir * (14 + rand() * 34) * Math.max(0.2, cfg.wind);
+        buf.vy[out] = (rand() - 0.5) * 26 + (cfg.gravity < 0 ? -12 : 8);
+        buf.releaseTime[out] = computeReleaseTime(normX, cfg, rand);
+        buf.r[out] = pts[b + 2];
+        buf.g[out] = pts[b + 3];
+        buf.b[out] = pts[b + 4];
+        buf.alpha[out] = pts[b + 5];
+        buf.size[out] = Math.max(1.2, grain * (0.85 + rand() * 0.35));
+        out++;
+      }
+      buf.count = out;
+      return { buf, offscreen };
+    }
+
+    function cancelVaultHeroAnimation(restoreHeading = true) {
+      if (!vaultHeroAnimState) return;
+      if (vaultHeroAnimState.rafId) cancelAnimationFrame(vaultHeroAnimState.rafId);
+      if (vaultHeroAnimState.observer) vaultHeroAnimState.observer.disconnect();
+      if (vaultHeroAnimState.onVisibility) {
+        document.removeEventListener("visibilitychange", vaultHeroAnimState.onVisibility);
+      }
+      if (vaultHeroAnimState.canvas && vaultHeroAnimState.canvas.parentNode) {
+        vaultHeroAnimState.canvas.parentNode.removeChild(vaultHeroAnimState.canvas);
+      }
+      releaseParticleBuffer(vaultHeroAnimState.dissolveBuf);
+      releaseParticleBuffer(vaultHeroAnimState.reformBuf);
+      vaultHeroAnimState = null;
+
+      if (restoreHeading) {
+        const heading = document.getElementById("vaultHeroHeading");
+        if (heading) heading.classList.remove("sr-only");
+      }
+      syncPauseButtonVisibility();
+    }
+
+    async function morphVaultHeroText(fromText, toText, options = {}) {
+      const {
+        forceMotion = false,
+        toClass = "vault-hero-heading is-clear",
+        fromClass = null,
+        loop = false
+      } = options;
+
+      const stage = document.getElementById("vaultHeroStage");
+      const heading = document.getElementById("vaultHeroHeading");
+      if (!stage || !heading) return;
+
+      cancelVaultHeroAnimation(false);
+
+      const reduced = prefersReducedMotion() && !forceMotion;
+      if (reduced) {
+        if (typeof heading.animate === "function") {
+          const outAnim = heading.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" });
+          await outAnim.finished.catch(() => {});
+        }
+        heading.textContent = toText;
+        heading.className = toClass;
+        if (typeof heading.animate === "function") {
+          const inAnim = heading.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out", fill: "forwards" });
+          await inAnim.finished.catch(() => {});
+          heading.style.opacity = "";
+        }
+        return;
+      }
+
+      if (fromClass) heading.className = fromClass;
+      heading.textContent = fromText;
+      heading.classList.remove("sr-only");
+
+      const stageRect = stage.getBoundingClientRect();
+      const width = Math.max(220, Math.ceil(stageRect.width));
+      const height = Math.max(30, Math.ceil(stageRect.height));
+      const rootStyles = getComputedStyle(document.documentElement);
+      const fontMono = rootStyles.getPropertyValue("--font-mono").trim() || "Consolas, monospace";
+      const fontSize = window.innerWidth <= 480 ? 14 : 16;
+      const fontSpec = `600 ${fontSize}px ${fontMono}`;
+
+      const fromDanger = (fromClass || heading.className).includes("is-threat");
+      const toDanger = toClass.includes("is-threat");
+      const fromColor = fromDanger
+        ? (rootStyles.getPropertyValue("--danger").trim() || "#ef4444")
+        : (rootStyles.getPropertyValue("--text").trim() || "#e5e5e5");
+      const toColor = toDanger
+        ? (rootStyles.getPropertyValue("--danger").trim() || "#ef4444")
+        : (rootStyles.getPropertyValue("--text").trim() || "#e5e5e5");
+
+      const cfg = {
+        ...DisintegrationConfig,
+        getEffectiveGrainSize: DisintegrationConfig.getEffectiveGrainSize.bind(DisintegrationConfig),
+        getEffectiveDpr: DisintegrationConfig.getEffectiveDpr.bind(DisintegrationConfig)
+      };
+
+      const sampledDissolve = await sampleTextToParticleBuffer(fromText, width, height, fromColor, fontSpec, cfg, 1337);
+      const sampledReform = await sampleTextToParticleBuffer(toText, width, height, toColor, fontSpec, cfg, 7331);
+      sampledDissolve.offscreen = null;
+      sampledReform.offscreen = null;
+
+      // Update semantic DOM heading & hide visually with .sr-only while canvas animates
+      heading.textContent = toText;
+      heading.className = `${toClass} sr-only`;
+
+      const dpr = cfg.getEffectiveDpr();
+      const padX = 48;
+      const padY = 24;
+      const cw = width + padX * 2;
+      const ch = height + padY * 2;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      canvas.style.position = "absolute";
+      canvas.style.left = `-${padX}px`;
+      canvas.style.top = `-${padY}px`;
+      canvas.style.width = `${cw}px`;
+      canvas.style.height = `${ch}px`;
+      canvas.style.pointerEvents = "none";
+      canvas.style.zIndex = "15";
+      canvas.setAttribute("aria-hidden", "true");
+      stage.appendChild(canvas);
+
+      const ctx = canvas.getContext("2d");
+      const dissolveDur = Math.max(0.5, cfg.dissolveTime);
+      const reformDur = Math.max(0.45, Math.min(1.1, dissolveDur * 0.65));
+      const flightWindow = Math.max(0.28, dissolveDur * 0.45);
+
+      return new Promise((resolve) => {
+        let phase = "dissolve"; // "dissolve" | "reform"
+        let phaseElapsed = 0;
+        let prevTime = null;
+        let isVisible = !document.hidden;
+
+        const state = {
+          rafId: null,
+          canvas,
+          dissolveBuf: sampledDissolve.buf,
+          reformBuf: sampledReform.buf,
+          observer: null,
+          onVisibility: null,
+          isLong: dissolveDur > 5,
+          loop,
+          resume() {
+            if (!vaultHeroAnimState || vaultHeroAnimState !== state) return;
+            if (!state.rafId && isVisible && !isDisintegrationPaused) {
+              prevTime = null;
+              state.rafId = requestAnimationFrame(tick);
+            }
+          }
+        };
+        vaultHeroAnimState = state;
+        syncPauseButtonVisibility();
+
+        const resetDissolve = () => {
+          const b = state.dissolveBuf;
+          for (let i = 0; i < b.count; i++) {
+            b.x[i] = b.homeX[i];
+            b.y[i] = b.homeY[i];
+            b.alpha[i] = 1;
+          }
+        };
+
+        const pauseLoop = () => {
+          if (state.rafId) {
+            cancelAnimationFrame(state.rafId);
+            state.rafId = null;
+          }
+        };
+
+        if (typeof IntersectionObserver === "function") {
+          state.observer = new IntersectionObserver((entries) => {
+            const entry = entries[0];
+            isVisible = Boolean(entry && entry.isIntersecting) && !document.hidden;
+            if (!isVisible) pauseLoop();
+            else state.resume();
+          }, { threshold: 0.01 });
+          state.observer.observe(stage);
+        }
+
+        state.onVisibility = () => {
+          isVisible = !document.hidden;
+          if (!isVisible) pauseLoop();
+          else state.resume();
+        };
+        document.addEventListener("visibilitychange", state.onVisibility);
+
+        const tick = (now) => {
+          if (vaultHeroAnimState !== state) {
+            resolve();
+            return;
+          }
+          if (!isVisible || isDisintegrationPaused) {
+            state.rafId = null;
+            return;
+          }
+
+          if (prevTime === null) prevTime = now;
+          const dt = Math.min(Math.max((now - prevTime) / 1000, 0.001), 0.05);
+          prevTime = now;
+          phaseElapsed += dt;
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cw, ch);
+
+          if (phase === "dissolve") {
+            const b = state.dissolveBuf;
+            let anyAlive = false;
+            const windAccel = cfg.wind * 135 * (cfg.sweepDirection === "from-right" ? -1 : 1);
+
+            for (let i = 0; i < b.count; i++) {
+              const rel = b.releaseTime[i];
+              if (phaseElapsed < rel) {
+                anyAlive = true;
+                ctx.fillStyle = `rgb(${b.r[i]}, ${b.g[i]}, ${b.b[i]})`;
+                ctx.fillRect(b.x[i] + padX, b.y[i] + padY, b.size[i], b.size[i]);
+                continue;
+              }
+              const age = phaseElapsed - rel;
+              if (age >= flightWindow) {
+                b.alpha[i] = 0;
+                continue;
+              }
+              anyAlive = true;
+              const p = age / flightWindow;
+              const curl = sampleCurlNoise(b.x[i], b.y[i], phaseElapsed);
+              b.vx[i] += (windAccel + curl.fx * (cfg.turbulence / 24)) * dt;
+              b.vy[i] += (cfg.gravity + curl.fy * (cfg.turbulence / 24)) * dt;
+              b.x[i] += b.vx[i] * dt;
+              b.y[i] += b.vy[i] * dt;
+              const a = Math.max(0, 1 - Math.pow(p, 1.35));
+              b.alpha[i] = a;
+              const sz = b.size[i] * (1 - p * 0.25);
+              ctx.fillStyle = `rgba(${b.r[i]}, ${b.g[i]}, ${b.b[i]}, ${a.toFixed(3)})`;
+              ctx.fillRect(b.x[i] + padX, b.y[i] + padY, sz, sz);
+            }
+
+            if (!anyAlive || phaseElapsed >= dissolveDur) {
+              phase = "reform";
+              phaseElapsed = 0;
+            }
+            state.rafId = requestAnimationFrame(tick);
+          } else {
+            // Reversible Reform Phase using cubic ease-out: 1 - Math.pow(1 - t, 3)
+            const b = state.reformBuf;
+            let allSettled = true;
+            const itemDur = Math.max(0.28, reformDur * 0.65);
+
+            for (let i = 0; i < b.count; i++) {
+              const delay = (b.releaseTime[i] / Math.max(0.15, dissolveDur * 0.55)) * (reformDur * 0.35);
+              const local = Math.max(0, phaseElapsed - delay);
+              const t = Math.min(1, local / itemDur);
+              if (t < 1) allSettled = false;
+
+              const ease = 1 - Math.pow(1 - t, 3);
+              const px = b.startX[i] + (b.homeX[i] - b.startX[i]) * ease;
+              const py = b.startY[i] + (b.homeY[i] - b.startY[i]) * ease;
+              const a = Math.min(1, ease * 1.15);
+
+              ctx.fillStyle = `rgba(${b.r[i]}, ${b.g[i]}, ${b.b[i]}, ${a.toFixed(3)})`;
+              ctx.fillRect(px + padX, py + padY, b.size[i], b.size[i]);
+            }
+
+            if (allSettled || phaseElapsed >= reformDur + 0.05) {
+              if (state.loop && DisintegrationConfig.loopPreview) {
+                resetDissolve();
+                phase = "dissolve";
+                phaseElapsed = 0;
+                state.rafId = requestAnimationFrame(tick);
+                return;
+              }
+              cancelVaultHeroAnimation(true);
+              resolve();
+            } else {
+              state.rafId = requestAnimationFrame(tick);
+            }
+          }
+        };
+
+        state.rafId = requestAnimationFrame(tick);
+      });
+    }
+
+    function previewVaultHeroTransition(forceMotion = false) {
+      updateFxConfigFromInputs();
+      const targetText = allVaultItems.length > 0
+        ? `${allVaultItems.length} THREAT${allVaultItems.length === 1 ? "" : "S"} ISOLATED`
+        : "VAULT CLEAR — 0 THREATS";
+      const toClass = allVaultItems.length > 0 ? "vault-hero-heading is-threat" : "vault-hero-heading is-clear";
+      morphVaultHeroText(DisintegrationConfig.text, targetText, {
+        forceMotion,
+        fromClass: "vault-hero-heading is-threat",
+        toClass,
+        loop: DisintegrationConfig.loopPreview
+      });
+    }
+
+    function playReducedMotionPreview() {
+      previewVaultHeroTransition(true);
+    }
+
     // Load Quarantine Vault
+    function syncVaultToolbarButtons() {
+      const hasItems = Array.isArray(allVaultItems) && allVaultItems.length > 0;
+      const restoreBtn = document.getElementById("restoreAllVaultBtn");
+      const deleteBtn = document.getElementById("deleteAllVaultBtn");
+      const refreshBtn = document.getElementById("refreshVaultBtn");
+      const searchInput = document.getElementById("vaultSearchInput");
+
+      if (restoreBtn) restoreBtn.disabled = isVaultPurging || !hasItems;
+      if (deleteBtn) deleteBtn.disabled = isVaultPurging || !hasItems;
+      if (refreshBtn) refreshBtn.disabled = isVaultPurging;
+      if (searchInput) searchInput.disabled = isVaultPurging;
+    }
+
+    function setVaultRowActionsDisabled(disabled) {
+      const container = document.getElementById("vaultListContainer");
+      if (!container) return;
+      container.querySelectorAll("button").forEach(btn => {
+        btn.disabled = disabled;
+      });
+    }
+
     async function loadVault() {
+      if (isVaultPurging) return;
       const invoke = getInvoke();
       const container = document.getElementById("vaultListContainer");
       const badgeCount = document.getElementById("vaultBadgeCount");
       const statusText = document.getElementById("vaultStatusText");
 
       if (!invoke) {
+        allVaultItems = [];
+        syncVaultToolbarButtons();
+        updateVaultHeroHeadingStatic(0);
         container.innerHTML = `
           <div class="empty-state">
             <div class="empty-state-icon-box">
               <svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
             </div>
-            <h3>Backend connecting</h3>
-            <p>The quarantine vault requires active desktop runtime bindings to query encrypted storage.</p>
+            <h3>No quarantined threats</h3>
+            <p>Quarantine storage requires native desktop runtime bindings to query isolated payloads</p>
           </div>
         `;
         return;
@@ -2298,10 +3705,14 @@
       try {
         allVaultItems = await invoke("get_quarantined");
         badgeCount.textContent = allVaultItems.length;
-        statusText.textContent = `${allVaultItems.length} threat${allVaultItems.length === 1 ? '' : 's'} secured in vault`;
+        statusText.textContent = `${allVaultItems.length} item${allVaultItems.length === 1 ? '' : 's'} in quarantine`;
+        if (!vaultHeroAnimState) {
+          updateVaultHeroHeadingStatic(allVaultItems.length);
+        }
         renderVault(allVaultItems);
       } catch (e) {
         console.error("Failed to load vault:", e);
+        syncVaultToolbarButtons();
         container.innerHTML = `
           <div class="empty-state">
             <div class="empty-state-icon-box">
@@ -2334,24 +3745,29 @@
       "Vulnerable_BYOVD_LOLDriver": "Known vulnerable driver used in Bring-Your-Own-Vulnerable-Driver attacks",
     };
 
+    function getVaultEmptyStateHtml(animateFade = false) {
+      return `
+        <div class="empty-state ${animateFade ? 'vault-empty-fade' : ''}">
+          <div class="empty-state-icon-box">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </div>
+          <h3>No quarantined threats</h3>
+          <p>Your quarantine vault is empty. Neutralized files and malicious payloads appear here after scanning</p>
+          <div class="empty-actions">
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('scanner')">
+              <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              Run threat scan
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderVault(items) {
       const container = document.getElementById("vaultListContainer");
+      syncVaultToolbarButtons();
       if (items.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon-box">
-              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-            </div>
-            <h3>No isolated threats</h3>
-            <p>Your quarantine vault is empty. Neutralized files and malicious payloads will appear here after scanning.</p>
-            <div class="empty-actions">
-              <button class="btn btn-secondary btn-sm" onclick="switchTab('scanner')">
-                <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                Run threat scan
-              </button>
-            </div>
-          </div>
-        `;
+        container.innerHTML = getVaultEmptyStateHtml(false);
         return;
       }
 
@@ -2360,7 +3776,7 @@
         const timeFormatted = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString() : "Recently";
         const ruleDesc = RULE_DESCRIPTIONS[item.rule] || "Heuristic pattern match";
         return `
-          <div class="vault-item">
+          <div class="vault-item" data-vault-id="${escapeHtml(item.id)}">
             <div class="vault-item-header">
               <div class="vault-rule">
                 <svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -2371,20 +3787,20 @@
                   <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
                   Restore
                 </button>
-                <button class="btn btn-danger btn-sm" onclick="deleteThreat('${escapeHtml(item.id)}')">
+                <button class="btn btn-danger btn-sm" onclick="deleteThreat('${escapeHtml(item.id)}', this)">
                   <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>
                   Delete
                 </button>
               </div>
             </div>
-            <div style="font-size: 12px; color: var(--text-secondary); margin: 2px 0 4px 0;">
+            <div class="vault-detail-line" style="font-size: 12px; color: var(--text-secondary); margin: 2px 0 4px 0;">
               <strong>Threat detail:</strong> ${escapeHtml(ruleDesc)}
             </div>
-            <div style="font-size: 12px; font-family: var(--font-mono); color: var(--text); display: flex; align-items: center; gap: 6px;">
+            <div class="vault-path-line" style="font-size: 12px; font-family: var(--font-mono); color: var(--text); display: flex; align-items: center; gap: 8px;">
               <strong>Path:</strong>
               <span class="truncate-path" title="${escapeHtml(item.original_path)}">${escapeHtml(item.original_path)}</span>
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px;">
+            <div class="vault-meta-line" style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px;">
               <span><strong>SHA-256:</strong> ${escapeHtml(item.sha256)}</span>
               <span><strong>Size:</strong> ${sizeFormatted}</span>
               <span><strong>Quarantined:</strong> ${timeFormatted}</span>
@@ -2395,6 +3811,7 @@
     }
 
     function filterVault() {
+      if (isVaultPurging) return;
       const q = document.getElementById("vaultSearchInput").value.toLowerCase();
       const filtered = allVaultItems.filter(item =>
         item.rule.toLowerCase().includes(q) ||
@@ -2405,26 +3822,36 @@
     }
 
     async function restoreThreat(id) {
+      if (isVaultPurging) return;
       const invoke = getInvoke();
       if (!invoke) return;
       try {
         const restoredPath = await invoke("restore_item", { id });
-        showToast(`File successfully restored to: ${restoredPath}`, "success");
+        showToast(`File restored to ${restoredPath}`, "success");
         await loadVault();
+        const nextText = allVaultItems.length > 0
+          ? `${allVaultItems.length} THREAT${allVaultItems.length === 1 ? "" : "S"} ISOLATED`
+          : "VAULT CLEAR — 0 THREATS";
+        morphVaultHeroText("THREAT RESTORED", nextText, {
+          fromClass: "vault-hero-heading is-clear",
+          toClass: allVaultItems.length > 0 ? "vault-hero-heading is-threat" : "vault-hero-heading is-clear"
+        });
       } catch (e) {
         showToast(`Restore failed: ${e}`, "error");
       }
     }
 
     async function restoreAllThreats() {
+      if (isVaultPurging) return;
       if (!allVaultItems || allVaultItems.length === 0) {
-        showToast("No threats in vault to restore.", "info");
+        showToast("No threats in vault to restore", "info");
         return;
       }
+      const prevCount = allVaultItems.length;
       const confirmed = await showConfirmModal({
-        title: "Restore Quarantined Threats",
-        message: `Restore all ${allVaultItems.length} quarantined threat file(s) back to their original locations? This will de-mask the isolated binaries on disk.`,
-        confirmText: "Restore All",
+        title: "Restore quarantined threats",
+        message: `Restore all ${prevCount} quarantined threat file(s) back to their original locations? This decrypts the isolated files back onto disk.`,
+        confirmText: "Restore all",
         variant: "warning"
       });
       if (!confirmed) return;
@@ -2433,30 +3860,657 @@
       if (!invoke) return;
       try {
         const count = await invoke("restore_all_items");
-        showToast(`Successfully restored ${count} file(s).`, "success");
+        showToast(`Restored ${count} file(s)`, "success");
         await loadVault();
+        morphVaultHeroText(`${prevCount} THREAT${prevCount === 1 ? "" : "S"} RESTORED`, "VAULT CLEAR — 0 THREATS", {
+          fromClass: "vault-hero-heading is-clear",
+          toClass: "vault-hero-heading is-clear"
+        });
       } catch (e) {
         showToast(`Restore all failed: ${e}`, "error");
       }
     }
 
-    async function deleteThreat(id) {
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function parseRgbColor(str, fallback) {
+      const m = String(str || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+      if (!m) return fallback;
+      return [Number(m[1]), Number(m[2]), Number(m[3])];
+    }
+
+    async function captureVaultCardSnapshots(container, targetRowEls = null) {
+      await waitForFontsReady();
+      const listRect = container.getBoundingClientRect();
+      const rowEls = targetRowEls || Array.from(container.querySelectorAll(".vault-item"));
+      const rootStyles = getComputedStyle(document.documentElement);
+
+      const surfaceColor = rootStyles.getPropertyValue("--surface").trim() || "#111111";
+      const borderColor = rootStyles.getPropertyValue("--border").trim() || "#262626";
+      const dangerColor = rootStyles.getPropertyValue("--danger").trim() || "#ef4444";
+      const amberColor = rootStyles.getPropertyValue("--warning").trim() || "#f59e0b";
+      const textPrimary = rootStyles.getPropertyValue("--text").trim() || "#e5e5e5";
+      const textSecondary = rootStyles.getPropertyValue("--text-secondary").trim() || "#a3a3a3";
+      const textMuted = rootStyles.getPropertyValue("--text-muted").trim() || "#737373";
+      const dangerBorder = rootStyles.getPropertyValue("--danger-border").trim() || "#451a1a";
+      const surface2 = rootStyles.getPropertyValue("--surface-2").trim() || "#161616";
+      const fontMono = rootStyles.getPropertyValue("--font-mono").trim() || "Consolas, monospace";
+      const fontSans = rootStyles.getPropertyValue("--font-sans").trim() || "sans-serif";
+
+      const cfg = DisintegrationConfig;
+      const dpr = cfg.getEffectiveDpr();
+      const grain = cfg.getEffectiveGrainSize();
+      const bgRgb = parseRgbColor(surfaceColor, [17, 17, 17]);
+      const cardCount = rowEls.length;
+      const cards = [];
+      let totalAllocatedParticles = 0;
+      const maxTotalParticles = 14800;
+
+      rowEls.forEach((rowEl, rowIdx) => {
+        const rect = rowEl.getBoundingClientRect();
+        const w = Math.max(1, Math.ceil(rect.width));
+        const h = Math.max(1, Math.ceil(rect.height));
+        const x = rect.left - listRect.left;
+        const y = rect.top - listRect.top;
+
+        const cw = Math.round(w * dpr);
+        const ch = Math.round(h * dpr);
+        const offscreen = document.createElement("canvas");
+        offscreen.width = cw;
+        offscreen.height = ch;
+        const octx = offscreen.getContext("2d", { willReadFrequently: true });
+        octx.scale(dpr, dpr);
+
+        // Card background + crisp 1px border
+        drawRoundedRectPath(octx, 0.5, 0.5, w - 1, h - 1, 8);
+        octx.fillStyle = surfaceColor;
+        octx.fill();
+        octx.lineWidth = 1;
+        octx.strokeStyle = borderColor;
+        octx.stroke();
+
+        // Rasterize rule header, icon, action buttons, and telemetry lines at exact DOM offsets
+        const ruleEl = rowEl.querySelector(".vault-rule");
+        if (ruleEl) {
+          const rRect = ruleEl.getBoundingClientRect();
+          const rx = rRect.left - rect.left;
+          const ry = rRect.top - rect.top + rRect.height * 0.72;
+          octx.strokeStyle = dangerColor;
+          octx.lineWidth = 1.5;
+          octx.beginPath();
+          octx.moveTo(rx + 8, rRect.top - rect.top + 3);
+          octx.lineTo(rx + 14, rRect.top - rect.top + 14);
+          octx.lineTo(rx + 2, rRect.top - rect.top + 14);
+          octx.closePath();
+          octx.stroke();
+
+          octx.font = `600 13px ${fontMono}`;
+          octx.fillStyle = dangerColor;
+          octx.fillText(ruleEl.textContent.trim(), rx + 24, ry, Math.max(40, w - 180));
+        }
+
+        const actionBtns = rowEl.querySelectorAll(".vault-actions button");
+        actionBtns.forEach(btn => {
+          const bRect = btn.getBoundingClientRect();
+          const bx = bRect.left - rect.left;
+          const by = bRect.top - rect.top;
+          const isDanger = btn.classList.contains("btn-danger");
+          drawRoundedRectPath(octx, bx + 0.5, by + 0.5, bRect.width - 1, bRect.height - 1, 4);
+          octx.fillStyle = isDanger ? surfaceColor : surface2;
+          octx.fill();
+          octx.strokeStyle = isDanger ? dangerBorder : borderColor;
+          octx.lineWidth = 1;
+          octx.stroke();
+
+          octx.font = `500 12px ${fontSans}`;
+          octx.fillStyle = isDanger ? dangerColor : textPrimary;
+          octx.fillText(btn.textContent.trim(), bx + 24, by + bRect.height * 0.66);
+        });
+
+        const detailEl = rowEl.querySelector(".vault-detail-line");
+        if (detailEl) {
+          const dRect = detailEl.getBoundingClientRect();
+          octx.font = `400 12px ${fontSans}`;
+          octx.fillStyle = textSecondary;
+          octx.fillText(detailEl.textContent.trim(), dRect.left - rect.left, dRect.top - rect.top + dRect.height * 0.75, w - 32);
+        }
+
+        const pathEl = rowEl.querySelector(".vault-path-line");
+        if (pathEl) {
+          const pRect = pathEl.getBoundingClientRect();
+          octx.font = `400 12px ${fontMono}`;
+          octx.fillStyle = textPrimary;
+          octx.fillText(pathEl.textContent.trim().replace(/\s+/g, " "), pRect.left - rect.left, pRect.top - rect.top + pRect.height * 0.75, w - 32);
+        }
+
+        const metaEl = rowEl.querySelector(".vault-meta-line");
+        if (metaEl) {
+          const mRect = metaEl.getBoundingClientRect();
+          octx.font = `400 11px ${fontMono}`;
+          const spans = Array.from(metaEl.querySelectorAll("span"));
+          spans.forEach((sp, spIdx) => {
+            const sRect = sp.getBoundingClientRect();
+            octx.fillStyle = spIdx === 0 ? textMuted : amberColor;
+            octx.fillText(sp.textContent.trim(), sRect.left - rect.left, sRect.top - rect.top + sRect.height * 0.76, w - 32);
+          });
+          if (spans.length === 0) {
+            octx.fillStyle = textMuted;
+            octx.fillText(metaEl.textContent.trim(), mRect.left - rect.left, mRect.top - rect.top + mRect.height * 0.76, w - 32);
+          }
+        }
+
+        // Sample pixel buffer at grainSize * dpr intervals into flat Typed Arrays
+        const imgData = octx.getImageData(0, 0, cw, ch).data;
+        const perCardBudget = Math.max(900, Math.floor((maxTotalParticles - totalAllocatedParticles) / Math.max(1, cardCount - rowIdx)));
+        const detailStride = Math.max(1, Math.round(grain * dpr));
+        const bgStride = Math.max(detailStride * 2, Math.round(Math.max(4, grain * 2.5) * dpr));
+
+        const tempPts = [];
+        for (let py = 0; py < ch; py += detailStride) {
+          for (let px = 0; px < cw; px += detailStride) {
+            const idx = (py * cw + px) * 4;
+            const a = imgData[idx + 3];
+            if (a < 24) continue;
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+            const diff = Math.abs(r - bgRgb[0]) + Math.abs(g - bgRgb[1]) + Math.abs(b - bgRgb[2]);
+            const isDetail = diff > 14;
+            if (isDetail || (px % bgStride === 0 && py % bgStride === 0)) {
+              tempPts.push(px / dpr, py / dpr, r, g, b, isDetail ? 1 : 0);
+            }
+          }
+        }
+
+        const rawCount = tempPts.length / 6;
+        const keepStep = rawCount > perCardBudget ? Math.ceil(rawCount / perCardBudget) : 1;
+        const count = Math.ceil(rawCount / keepStep);
+        totalAllocatedParticles += count;
+
+        const buf = allocateParticleBuffer(count);
+        const rand = createSeededRng(4099 + rowIdx * 97);
+        const windDir = cfg.sweepDirection === "from-right" ? -1 : 1;
+
+        let out = 0;
+        for (let i = 0; i < rawCount && out < count; i += keepStep) {
+          const base = i * 6;
+          const lx = tempPts[base] + (rand() - 0.5) * 1.1;
+          const ly = tempPts[base + 1] + (rand() - 0.5) * 1.1;
+          const isDetail = tempPts[base + 5] === 1;
+          const normX = Math.max(0, Math.min(1, lx / Math.max(1, w)));
+
+          buf.homeX[out] = x + lx;
+          buf.homeY[out] = y + ly;
+          buf.x[out] = x + lx;
+          buf.y[out] = y + ly;
+          buf.vx[out] = windDir * (16 + rand() * 36) * Math.max(0.25, cfg.wind);
+          buf.vy[out] = (rand() - 0.5) * 28 + (cfg.gravity < 0 ? -16 : 10);
+          buf.releaseTime[out] = computeReleaseTime(normX, cfg, rand);
+          buf.r[out] = tempPts[base + 2];
+          buf.g[out] = tempPts[base + 3];
+          buf.b[out] = tempPts[base + 4];
+          buf.alpha[out] = 1;
+          buf.size[out] = isDetail ? Math.max(1.25, grain * (0.85 + rand() * 0.35)) : Math.max(1.1, grain * (0.75 + rand() * 0.3));
+          out++;
+        }
+        buf.count = out;
+
+        cards.push({
+          x,
+          y,
+          w,
+          h,
+          offscreen,
+          rowDelayMs: rowIdx * 70,
+          buf
+        });
+      });
+
+      return {
+        listWidth: listRect.width,
+        listHeight: listRect.height,
+        cards,
+        cfg: {
+          wind: cfg.wind,
+          gravity: cfg.gravity,
+          turbulence: cfg.turbulence,
+          sweepDirection: cfg.sweepDirection,
+          dissolveTime: cfg.dissolveTime,
+          dpr
+        }
+      };
+    }
+
+    function sampleCurlNoise(x, y, t) {
+      const nx = x * 0.017 + t * 0.65;
+      const ny = y * 0.017 - t * 0.45;
+      return {
+        fx: (Math.sin(nx * 1.7 + Math.cos(ny * 1.3)) + Math.cos(ny * 2.1 - nx * 0.8)) * 30,
+        fy: (Math.cos(ny * 1.6 + Math.sin(nx * 1.4)) - Math.sin(nx * 1.9 + ny * 0.7)) * 22
+      };
+    }
+
+    function cancelVaultDisintegration() {
+      if (!vaultDisintegrationState) return;
+      if (vaultDisintegrationState.rafId) {
+        cancelAnimationFrame(vaultDisintegrationState.rafId);
+      }
+      if (vaultDisintegrationState.observer) {
+        vaultDisintegrationState.observer.disconnect();
+      }
+      if (vaultDisintegrationState.onVisibility) {
+        document.removeEventListener("visibilitychange", vaultDisintegrationState.onVisibility);
+      }
+      if (vaultDisintegrationState.canvas && vaultDisintegrationState.canvas.parentNode) {
+        vaultDisintegrationState.canvas.parentNode.removeChild(vaultDisintegrationState.canvas);
+      }
+      if (vaultDisintegrationState.cards) {
+        for (const card of vaultDisintegrationState.cards) {
+          card.offscreen = null;
+          releaseParticleBuffer(card.buf);
+          card.buf = null;
+        }
+        vaultDisintegrationState.cards.length = 0;
+      }
+      vaultDisintegrationState = null;
+      syncPauseButtonVisibility();
+    }
+
+    function runVaultDisintegration(container, snapshots) {
+      return new Promise((resolve) => {
+        const padLeft = 40;
+        const padTop = 64;
+        const padRight = 140;
+        const padBottom = 64;
+        const cw = snapshots.listWidth + padLeft + padRight;
+        const ch = snapshots.listHeight + padTop + padBottom;
+        const cfg = snapshots.cfg;
+        const dpr = cfg.dpr;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        canvas.style.position = "absolute";
+        canvas.style.left = `${-padLeft}px`;
+        canvas.style.top = `${-padTop}px`;
+        canvas.style.width = `${cw}px`;
+        canvas.style.height = `${ch}px`;
+        canvas.style.pointerEvents = "none";
+        canvas.style.zIndex = "20";
+        canvas.setAttribute("aria-hidden", "true");
+
+        const ctx = canvas.getContext("2d");
+        container.appendChild(canvas);
+
+        const flightWindow = Math.max(0.28, cfg.dissolveTime * 0.45);
+        const sweepSpan = Math.max(0.15, cfg.dissolveTime * 0.55);
+        const windAccel = cfg.wind * 135 * (cfg.sweepDirection === "from-right" ? -1 : 1);
+
+        let elapsedSec = 0;
+        let prevTime = null;
+        let isVisible = !document.hidden;
+
+        const state = {
+          rafId: null,
+          canvas,
+          cards: snapshots.cards,
+          observer: null,
+          onVisibility: null,
+          resume() {
+            if (vaultDisintegrationState !== state) return;
+            if (!state.rafId && isVisible && !isDisintegrationPaused) {
+              prevTime = null;
+              state.rafId = requestAnimationFrame(step);
+            }
+          }
+        };
+        vaultDisintegrationState = state;
+        syncPauseButtonVisibility();
+
+        const pauseLoop = () => {
+          if (state.rafId) {
+            cancelAnimationFrame(state.rafId);
+            state.rafId = null;
+          }
+        };
+
+        if (typeof IntersectionObserver === "function") {
+          state.observer = new IntersectionObserver((entries) => {
+            const entry = entries[0];
+            isVisible = Boolean(entry && entry.isIntersecting) && !document.hidden;
+            if (!isVisible) pauseLoop();
+            else state.resume();
+          }, { threshold: 0.01 });
+          state.observer.observe(container);
+        }
+
+        state.onVisibility = () => {
+          isVisible = !document.hidden;
+          if (!isVisible) pauseLoop();
+          else state.resume();
+        };
+        document.addEventListener("visibilitychange", state.onVisibility);
+
+        const step = (now) => {
+          if (vaultDisintegrationState !== state) {
+            resolve();
+            return;
+          }
+          if (!isVisible || isDisintegrationPaused) {
+            state.rafId = null;
+            return;
+          }
+
+          if (prevTime === null) prevTime = now;
+          const dt = Math.min(Math.max((now - prevTime) / 1000, 0.001), 0.05);
+          prevTime = now;
+          elapsedSec += dt;
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cw, ch);
+
+          let anyAlive = false;
+
+          for (let cIdx = 0; cIdx < snapshots.cards.length; cIdx++) {
+            const card = snapshots.cards[cIdx];
+            const cardElapsed = elapsedSec - card.rowDelayMs / 1000;
+
+            if (cardElapsed < 0) {
+              anyAlive = true;
+              ctx.drawImage(card.offscreen, card.x + padLeft, card.y + padTop, card.w, card.h);
+              continue;
+            }
+
+            // Draw remaining intact card slice for directional sweeps
+            const sweepProgress = Math.min(1, cardElapsed / sweepSpan);
+            if (cfg.sweepDirection === "from-left" && sweepProgress < 1) {
+              const intactStart = Math.floor(sweepProgress * card.w);
+              if (intactStart < card.w) {
+                const sw = card.w - intactStart;
+                ctx.drawImage(
+                  card.offscreen,
+                  intactStart * dpr, 0, sw * dpr, card.h * dpr,
+                  card.x + padLeft + intactStart, card.y + padTop, sw, card.h
+                );
+              }
+            } else if (cfg.sweepDirection === "from-right" && sweepProgress < 1) {
+              const intactEnd = Math.ceil((1 - sweepProgress) * card.w);
+              if (intactEnd > 0) {
+                ctx.drawImage(
+                  card.offscreen,
+                  0, 0, intactEnd * dpr, card.h * dpr,
+                  card.x + padLeft, card.y + padTop, intactEnd, card.h
+                );
+              }
+            }
+
+            const b = card.buf;
+            for (let i = 0; i < b.count; i++) {
+              const rel = b.releaseTime[i];
+              if (cardElapsed < rel) {
+                anyAlive = true;
+                if (cfg.sweepDirection === "random") {
+                  ctx.fillStyle = `rgb(${b.r[i]}, ${b.g[i]}, ${b.b[i]})`;
+                  ctx.fillRect(b.x[i] + padLeft, b.y[i] + padTop, b.size[i], b.size[i]);
+                }
+                continue;
+              }
+
+              const age = cardElapsed - rel;
+              if (age >= flightWindow) {
+                b.alpha[i] = 0;
+                continue;
+              }
+              anyAlive = true;
+
+              const p = age / flightWindow;
+              const curl = sampleCurlNoise(b.x[i], b.y[i], elapsedSec);
+              b.vx[i] += (windAccel + curl.fx * (cfg.turbulence / 24)) * dt;
+              b.vy[i] += (cfg.gravity + curl.fy * (cfg.turbulence / 24)) * dt;
+              b.x[i] += b.vx[i] * dt;
+              b.y[i] += b.vy[i] * dt;
+
+              const alpha = Math.max(0, 1 - Math.pow(p, 1.35));
+              b.alpha[i] = alpha;
+              const sz = b.size[i] * (1 - p * 0.2);
+
+              ctx.fillStyle = `rgba(${b.r[i]}, ${b.g[i]}, ${b.b[i]}, ${alpha.toFixed(3)})`;
+              ctx.fillRect(b.x[i] + padLeft, b.y[i] + padTop, sz, sz);
+            }
+          }
+
+          if (anyAlive) {
+            state.rafId = requestAnimationFrame(step);
+          } else {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, cw, ch);
+            cancelVaultDisintegration();
+            resolve();
+          }
+        };
+
+        state.rafId = requestAnimationFrame(step);
+      });
+    }
+
+    function collapseVaultToEmptyState(container, startHeight) {
+      return new Promise((resolve) => {
+        container.innerHTML = getVaultEmptyStateHtml(true);
+        const emptyEl = container.firstElementChild;
+        const targetHeight = emptyEl ? Math.ceil(emptyEl.getBoundingClientRect().height) : 180;
+
+        if (prefersReducedMotion()) {
+          container.style.height = "";
+          container.style.overflow = "";
+          container.style.transition = "";
+          resolve();
+          return;
+        }
+
+        container.style.height = `${startHeight}px`;
+        container.style.overflow = "hidden";
+        void container.offsetHeight;
+        container.style.transition = "height 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+        container.style.height = `${targetHeight}px`;
+
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          container.style.height = "";
+          container.style.overflow = "";
+          container.style.transition = "";
+          resolve();
+        };
+
+        container.addEventListener("transitionend", finish, { once: true });
+        setTimeout(finish, 280);
+      });
+    }
+
+    async function deleteThreat(id, buttonEl = null) {
+      if (isVaultPurging) return;
       const confirmed = await showConfirmModal({
-        title: "Delete Quarantined Threat",
+        title: "Delete quarantined threat",
         message: "Permanently delete this quarantined threat file from disk? This action cannot be undone.",
-        confirmText: "Delete Permanently",
+        confirmText: "Delete permanently",
         variant: "danger"
       });
       if (!confirmed) return;
 
-      const invoke = getInvoke();
-      if (!invoke) return;
+      const container = document.getElementById("vaultListContainer");
+      const badgeCount = document.getElementById("vaultBadgeCount");
+      const statusText = document.getElementById("vaultStatusText");
+      const rowEl = buttonEl?.closest?.(".vault-item") || container?.querySelector(`.vault-item[data-vault-id="${CSS.escape(id)}"]`);
+      const itemObj = allVaultItems.find(it => it.id === id);
+
+      isVaultPurging = true;
+      syncVaultToolbarButtons();
+      setVaultRowActionsDisabled(true);
+
+      const reduced = prefersReducedMotion();
+      const snapshots = (!reduced && container && rowEl) ? await captureVaultCardSnapshots(container, [rowEl]) : null;
+
       try {
-        await invoke("delete_item", { id });
-        showToast("File permanently destroyed.", "success");
-        await loadVault();
+        const invoke = getInvoke();
+        if (invoke) {
+          await invoke("delete_item", { id });
+        }
+
+        allVaultItems = allVaultItems.filter(it => it.id !== id);
+        if (badgeCount) badgeCount.textContent = allVaultItems.length;
+        if (statusText) statusText.textContent = `${allVaultItems.length} item${allVaultItems.length === 1 ? '' : 's'} in quarantine`;
+
+        if (reduced || !snapshots || snapshots.cards.length === 0) {
+          if (rowEl && typeof rowEl.animate === "function") {
+            const anim = rowEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" });
+            await anim.finished.catch(() => {});
+          }
+          renderVault(allVaultItems);
+        } else if (allVaultItems.length === 0) {
+          const startHeight = snapshots.listHeight;
+          container.style.height = `${startHeight}px`;
+          container.style.position = "relative";
+          rowEl.classList.add("sr-only");
+          await runVaultDisintegration(container, snapshots);
+          await collapseVaultToEmptyState(container, startHeight);
+        } else {
+          container.style.position = "relative";
+          rowEl.classList.add("sr-only");
+          await runVaultDisintegration(container, snapshots);
+          renderVault(allVaultItems);
+        }
+
+        const ruleTitle = itemObj ? itemObj.rule : "THREAT NEUTRALIZED";
+        const nextHeading = allVaultItems.length > 0
+          ? `${allVaultItems.length} THREAT${allVaultItems.length === 1 ? "" : "S"} ISOLATED`
+          : "VAULT CLEAR — 0 THREATS";
+        morphVaultHeroText(ruleTitle, nextHeading, {
+          fromClass: "vault-hero-heading is-threat",
+          toClass: allVaultItems.length > 0 ? "vault-hero-heading is-threat" : "vault-hero-heading is-clear"
+        });
+
+        showToast("File permanently deleted", "success");
       } catch (e) {
+        cancelVaultDisintegration();
+        if (rowEl) rowEl.classList.remove("sr-only");
         showToast(`Deletion failed: ${e}`, "error");
+      } finally {
+        isVaultPurging = false;
+        syncVaultToolbarButtons();
+        setVaultRowActionsDisabled(false);
+      }
+    }
+
+    async function deleteAllThreats() {
+      if (isVaultPurging) return;
+      if (!allVaultItems || allVaultItems.length === 0) {
+        showToast("No quarantined threats to delete", "info");
+        return;
+      }
+
+      const prevCount = allVaultItems.length;
+      const confirmed = await showConfirmModal({
+        title: "Delete all quarantined threats",
+        message: `Permanently delete all ${prevCount} quarantined file(s) from disk? This action cannot be undone.`,
+        confirmText: "Delete all",
+        variant: "danger"
+      });
+      if (!confirmed) return;
+
+      const container = document.getElementById("vaultListContainer");
+      const badgeCount = document.getElementById("vaultBadgeCount");
+      const statusText = document.getElementById("vaultStatusText");
+
+      // 1. Lock UI immediately to prevent duplicate IPC invocations
+      isVaultPurging = true;
+      syncVaultToolbarButtons();
+      setVaultRowActionsDisabled(true);
+
+      // Capture visual snapshots while rows are visible (after document.fonts.ready)
+      const reduced = prefersReducedMotion();
+      const snapshots = (!reduced && container) ? await captureVaultCardSnapshots(container) : null;
+
+      try {
+        // 2. Backend Purge
+        const invoke = getInvoke();
+        if (invoke) {
+          await invoke("delete_all_items");
+        }
+
+        allVaultItems = [];
+        if (badgeCount) badgeCount.textContent = "0";
+        if (statusText) statusText.textContent = "0 items in quarantine";
+
+        // Morph Vault Status Heading from "<N> THREATS NEUTRALIZED" -> "VAULT CLEAR — 0 THREATS"
+        const fromHeadingText = `${prevCount} THREAT${prevCount === 1 ? "" : "S"} NEUTRALIZED`;
+        const heroMorphPromise = morphVaultHeroText(fromHeadingText, "VAULT CLEAR — 0 THREATS", {
+          fromClass: "vault-hero-heading is-threat",
+          toClass: "vault-hero-heading is-clear"
+        });
+
+        // 3. Particle Disintegration Effect (or 120ms reduced-motion crossfade)
+        if (reduced || !snapshots || snapshots.cards.length === 0) {
+          if (container) {
+            if (typeof container.animate === "function") {
+              const outAnim = container.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" });
+              await outAnim.finished.catch(() => {});
+            }
+            container.innerHTML = getVaultEmptyStateHtml(true);
+            container.style.opacity = "";
+          }
+        } else {
+          const startHeight = snapshots.listHeight;
+          container.style.height = `${startHeight}px`;
+          container.style.position = "relative";
+
+          // Keep semantic text in DOM via .sr-only while canvas renders the particles
+          container.querySelectorAll(".vault-item").forEach(row => {
+            row.classList.add("sr-only");
+          });
+
+          await runVaultDisintegration(container, snapshots);
+          // 4. Post-Animation Collapse & Empty State
+          await collapseVaultToEmptyState(container, startHeight);
+        }
+
+        await heroMorphPromise;
+        showToast("All quarantined threats permanently deleted", "success");
+      } catch (e) {
+        cancelVaultDisintegration();
+        if (snapshots && snapshots.cards) {
+          for (const card of snapshots.cards) {
+            card.offscreen = null;
+            releaseParticleBuffer(card.buf);
+            card.buf = null;
+          }
+        }
+        if (container) {
+          container.style.height = "";
+          container.style.overflow = "";
+          container.style.transition = "";
+          container.querySelectorAll(".vault-item").forEach(row => {
+            row.classList.remove("sr-only");
+          });
+        }
+        showToast(`Delete all failed: ${e}`, "error");
+      } finally {
+        isVaultPurging = false;
+        syncVaultToolbarButtons();
+        setVaultRowActionsDisabled(false);
       }
     }
 
@@ -2475,7 +4529,7 @@
                 <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               </div>
               <h3>No scan history recorded</h3>
-              <p>Audit records and neutralization events will be logged here automatically when scans finish.</p>
+              <p>Audit records and neutralization events appear here automatically when scans finish</p>
               <div class="empty-actions">
                 <button class="btn btn-secondary btn-sm" onclick="switchTab('scanner')">
                   <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -2491,9 +4545,9 @@
           const timeFormatted = entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : "Recently";
           const isClean = entry.threats_found === 0;
           const statusBadge = isClean
-            ? `<span style="display:inline-block; padding: 2px 6px; border-radius: var(--radius-xs); font-size: 11px; font-family: var(--font-mono); background: var(--surface-3); border: 1px solid var(--border); color: var(--text-muted); font-weight: 500;">[CLEAN]</span>`
+            ? `<span style="display:inline-block; padding: 2px 6px; border-radius: var(--radius-xs); font-size: 11px; font-family: var(--font-mono); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); font-weight: 500;">[CLEAN]</span>`
             : `<span style="display:inline-block; padding: 2px 6px; border-radius: var(--radius-xs); font-size: 11px; font-family: var(--font-mono); background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-weight: 600;">[${entry.threats_found} THREATS]</span>`;
-          
+
           return `
             <div class="vault-item" style="margin-bottom: 8px;">
               <div class="vault-item-header">
@@ -2501,12 +4555,11 @@
                   ${statusBadge}
                   <span class="truncate-path" title="${escapeHtml(entry.target)}" style="font-size: 12px; font-family: var(--font-mono); font-weight: 500; color: var(--text);">${escapeHtml(entry.target)}</span>
                 </div>
-                <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap;">
+                <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap;">
                   ${timeFormatted}
                 </div>
               </div>
-              </div>
-              <div style="font-size: 11px; color: var(--text-muted); display: flex; gap: 16px; margin-top: 4px; font-family: var(--font-mono);">
+              <div style="font-size: 11px; color: var(--text-muted); display: flex; gap: 16px; margin-top: 4px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;">
                 <span><strong>Scanned:</strong> ${entry.files_scanned} files</span>
                 <span><strong>Duration:</strong> ${entry.duration_ms} ms</span>
               </div>
@@ -2538,7 +4591,7 @@
       if (!invoke) return;
       try {
         const removed = await invoke("clear_clean_logs");
-        showToast(`Cleared ${removed} clean log entries. Threat history preserved.`, "success");
+        showToast(`Cleared ${removed} clean log entries. Threat history preserved`, "success");
         await loadScanLogs();
       } catch (e) {
         showToast(`Failed to clear clean logs: ${e}`, "error");
@@ -2784,18 +4837,18 @@
       if (input) {
         input.value = path;
       }
-      showToast(`Loaded binary for scanning. Click Start Scan to inspect.`, "info");
+      showToast("Loaded binary for scanning. Click Start scan to inspect", "info");
     }
 
     function copyPath(path) {
       if (!navigator.clipboard) {
-        showToast("Clipboard access unavailable.", "error");
+        showToast("Clipboard access unavailable", "error");
         return;
       }
       navigator.clipboard.writeText(path).then(() => {
-        showToast("Path copied to clipboard.", "success");
+        showToast("Path copied to clipboard", "success");
       }).catch(() => {
-        showToast("Could not copy path.", "error");
+        showToast("Could not copy path", "error");
       });
     }
 
@@ -2911,9 +4964,9 @@
 
     async function killProcess(pid, name) {
       const confirmed = await showConfirmModal({
-        title: "Terminate Process",
-        message: `Are you sure you want to forcibly terminate process "${name}" (PID: ${pid})? Unsaved progress in this process will be lost.`,
-        confirmText: "End Task",
+        title: "Terminate process",
+        message: `Forcibly terminate process "${name}" (PID: ${pid})? Unsaved progress in this process will be lost.`,
+        confirmText: "End task",
         variant: "danger"
       });
       if (!confirmed) return;
@@ -2925,7 +4978,7 @@
         if (ok) {
           showToast(`Terminated process ${name} (PID: ${pid})`, "success");
         } else {
-          showToast(`Could not terminate ${name} (PID: ${pid}). Administrator rights may be needed.`, "error");
+          showToast(`Could not terminate ${name} (PID: ${pid}). Administrator rights may be needed`, "error");
         }
         await loadProcesses();
       } catch (e) {
@@ -2966,7 +5019,7 @@
               <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
             </div>
             <h3>No active signatures</h3>
-            <p>The threat signature database contains no active rule definitions.</p>
+            <p>The threat signature database contains no active rule definitions</p>
             <div class="empty-actions">
               <button class="btn btn-secondary btn-sm" onclick="loadSignatures()">
                 <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-1.19"/></svg>
@@ -3045,8 +5098,33 @@
     window.addEventListener("DOMContentLoaded", () => {
       initTheme();
       initNotifications();
+      syncFxInputsFromConfig();
+      syncReducedMotionUi();
+      runStartupSplash();
       loadCommonFolders();
       loadVault();
+
+      if (window.matchMedia) {
+        const rmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (typeof rmQuery.addEventListener === "function") {
+          rmQuery.addEventListener("change", syncReducedMotionUi);
+        } else if (typeof rmQuery.addListener === "function") {
+          rmQuery.addListener(syncReducedMotionUi);
+        }
+      }
+      window.addEventListener("resize", syncFxReadouts, { passive: true });
+
+      // Allow keyboard Enter/Space activation on tablist items
+      TAB_ORDER.forEach(t => {
+        const navEl = document.getElementById(`tabNav${capitalize(t)}`);
+        if (!navEl) return;
+        navEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            switchTab(t);
+          }
+        });
+      });
 
       const listen = getListen();
       if (listen) {
